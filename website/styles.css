@@ -1,16 +1,16 @@
 /* X-PRIME — OLED Black Cyber-Xbox × Mecha Landing Page */
 :root {
   --bg: #000000;
-  --surface: #050a05;
-  --surface-2: #0a140a;
-  --border: #173318;
-  --text: #f3fff4;
-  --muted: #8fb392;
-  --green: #00ff41;
-  --blue: #00c832;
-  --cyan: #76ff03;
-  --orange: #5cff1f;
-  --red: #00ff41;
+  --surface: #070a04;
+  --surface-2: #0c1206;
+  --border: #20310f;
+  --text: #f6fbef;
+  --muted: #98a885;
+  --green: #76b900;
+  --blue: #5f9600;
+  --cyan: #92e000;
+  --orange: #76b900;
+  --red: #76b900;
   --font-display: "Orbitron", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
@@ -43,15 +43,15 @@ body {
   display: block;
   width: 0%;
   height: 100%;
-  background: linear-gradient(90deg, #00c832, #00ff41, #b8ff1a);
-  box-shadow: 0 0 16px rgba(0, 255, 65, 0.9);
+  background: linear-gradient(90deg, #5f9600, #76b900, #92e000);
+  box-shadow: 0 0 14px rgba(118, 185, 0, 0.78);
 }
 .bg-grid {
   position: fixed;
   inset: -40px;
   background-image:
-    linear-gradient(rgba(0, 255, 65, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 255, 65, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(118, 185, 0, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(146, 224, 0, 0.05) 1px, transparent 1px);
   background-size: 52px 52px;
   mask-image: radial-gradient(ellipse 82% 72% at 50% 35%, #000 35%, transparent 100%);
   transform-origin: center top;
@@ -66,11 +66,11 @@ body {
   pointer-events: none;
   z-index: -2;
   background:
-    radial-gradient(circle at 50% 18%, rgba(0, 255, 65, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 50% 18%, rgba(118, 185, 0, 0.09) 0%, transparent 46%),
     repeating-linear-gradient(
       180deg,
-      rgba(0, 255, 65, 0.025) 0px,
-      rgba(0, 255, 65, 0.025) 1px,
+      rgba(118, 185, 0, 0.022) 0px,
+      rgba(118, 185, 0, 0.022) 1px,
       transparent 1px,
       transparent 6px
     );
@@ -82,7 +82,7 @@ body {
   pointer-events: none;
   z-index: 120;
   opacity: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(118, 255, 3, 0.55) 0%, rgba(0, 255, 65, 0.25) 36%, transparent 72%);
+  background: radial-gradient(circle at 50% 50%, rgba(146, 224, 0, 0.50) 0%, rgba(118, 185, 0, 0.24) 36%, transparent 72%);
 }
 .core-flash-overlay.flash {
   animation: coreBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1);
@@ -93,8 +93,8 @@ body {
   100% { opacity: 0; transform: scale(1.35); }
 }
 
-.bg-glow-green { top: -160px; left: -120px; background: #00ff41; opacity: 0.16; }
-.bg-glow-blue { top: 60px; right: -140px; background: #76ff03; opacity: 0.12; }
+.bg-glow-green { top: -160px; left: -120px; background: #76b900; opacity: 0.16; }
+.bg-glow-blue { top: 60px; right: -140px; background: #92e000; opacity: 0.11; }
 
 .bg-glow {
   position: fixed;
@@ -183,13 +183,13 @@ body {
 }
 .btn-sm { padding: 9px 16px; font-size: 0.72rem; }
 .btn-primary {
-  background: linear-gradient(135deg, #76ff03, #00ff41);
-  color: #020d03;
-  box-shadow: 0 0 28px rgba(0, 255, 65, 0.36);
+  background: linear-gradient(135deg, #92e000, #76b900);
+  color: #050a00;
+  box-shadow: 0 0 26px rgba(118, 185, 0, 0.32);
 }
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 42px rgba(0, 255, 65, 0.65);
+  box-shadow: 0 0 40px rgba(146, 224, 0, 0.56);
 }
 .btn-ghost {
   background: var(--surface-2);
@@ -244,11 +244,11 @@ body {
   margin-bottom: 20px;
 }
 .accent-gradient {
-  background: linear-gradient(90deg, #00ff41 0%, #76ff03 52%, #d4ff70 100%);
+  background: linear-gradient(90deg, #76b900 0%, #92e000 56%, #b4f000 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 18px rgba(0, 255, 65, 0.28));
+  filter: drop-shadow(0 0 18px rgba(118, 185, 0, 0.28));
 }
 .hero-sub {
   color: var(--muted);
@@ -380,43 +380,10 @@ body {
   color: var(--muted);
 }
 
-/* Interactive 3D Hero Console Stage + Rotating Alien Energy Core Dial */
+/* Interactive 3D Hero Console Stage */
 .hero-stage {
   perspective: 1400px;
   position: relative;
-}
-.core-dial {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(560px, 118%);
-  aspect-ratio: 1 / 1;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.9;
-  filter: drop-shadow(0 0 26px rgba(0, 255, 65, 0.25));
-}
-.core-dial svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.core-dial-outer {
-  animation: dialSpinCW 28s linear infinite;
-}
-.core-dial-inner {
-  inset: 7%;
-  width: 86%;
-  height: 86%;
-  animation: dialSpinCCW 19s linear infinite;
-}
-@keyframes dialSpinCW {
-  to { transform: rotate(360deg); }
-}
-@keyframes dialSpinCCW {
-  to { transform: rotate(-360deg); }
 }
 .hero-stage .phone-mockup {
   position: relative;
@@ -718,12 +685,12 @@ body {
 .hp-pill.active,
 .mode-tab.active,
 .reel-dot.active {
-  background: linear-gradient(135deg, #76ff03, #00ff41);
-  color: #020d03;
-  border-color: #76ff03;
-  box-shadow: 0 0 20px rgba(0, 255, 65, 0.45);
+  background: linear-gradient(135deg, #92e000, #76b900);
+  color: #050a00;
+  border-color: #76b900;
+  box-shadow: 0 0 18px rgba(118, 185, 0, 0.42);
 }
-.reel-dot.active span { color: #020d03; }
+.reel-dot.active span { color: #050a00; }
 .phone-telemetry {
   margin-top: 10px;
   padding-top: 10px;
@@ -755,8 +722,8 @@ body {
   height: calc(100vh - 70px);
   overflow: hidden;
   background: #000;
-  border-top: 1px solid #171b24;
-  border-bottom: 1px solid #171b24;
+  border-top: 1px solid rgba(118, 185, 0, 0.24);
+  border-bottom: 1px solid rgba(118, 185, 0, 0.24);
 }
 .reel-fallback {
   position: absolute;
@@ -872,7 +839,7 @@ body {
 .reel-rail-fill {
   width: 100%;
   height: 25%;
-  background: linear-gradient(180deg, #d4ff70, #00ff41, #00a828);
+  background: linear-gradient(180deg, #b4f000, #92e000, #76b900);
   border-radius: inherit;
   transition: height 0.12s linear;
 }
@@ -968,48 +935,23 @@ body {
   border-color: rgba(132, 230, 0, 0.78);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(118, 185, 0, 0.28);
 }
-/* Armored alien-core chamfered corners + glowing energy rail */
+/* Armored chamfered corners + NVIDIA green energy rail */
 .stat-chip,
 .mode-panel,
 .feat-card,
 .mp-banner,
 .step-card {
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-  border-color: rgba(0, 255, 65, 0.22);
+  border-color: rgba(118, 185, 0, 0.28);
 }
 .feat-card,
 .step-card {
-  background: linear-gradient(165deg, #071208 0%, #030603 100%);
-  border-top: 2px solid rgba(0, 255, 65, 0.45);
+  background: linear-gradient(165deg, #0b1106 0%, #040602 100%);
+  border-top: 2px solid rgba(118, 185, 0, 0.55);
 }
 .stat-chip {
-  background: linear-gradient(160deg, #08150a, #030703);
-  border-top: 2px solid rgba(0, 255, 65, 0.55);
-}
-.icon-orb-core {
-  position: relative;
-  width: 178px;
-  height: 178px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: translateZ(34px);
-}
-.icon-dial-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2.5px dashed rgba(0, 255, 65, 0.72);
-  box-shadow: 0 0 28px rgba(0, 255, 65, 0.28), inset 0 0 18px rgba(0, 255, 65, 0.14);
-  animation: dialSpinCW 16s linear infinite;
-}
-.icon-orb-core .icon-orb-wrap {
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  border: 2px solid rgba(118, 255, 3, 0.75);
-  box-shadow: 0 0 36px rgba(0, 255, 65, 0.35);
-  transform: none;
+  background: linear-gradient(160deg, #0c1406, #040702);
+  border-top: 2px solid rgba(118, 185, 0, 0.62);
 }
 
 .icon-orb-wrap {
@@ -1544,7 +1486,6 @@ code {
     transform: translateY(0);
   }
   .bg-grid { will-change: auto; transform: none !important; }
-  .core-dial { width: 320px; opacity: 0.42; filter: none; }
   .mode-panel { padding: 22px; }
   .mp-banner { padding: 26px 20px; }
 }
@@ -1603,48 +1544,23 @@ code {
   .section-head { margin-bottom: 26px; }
   .icon-duo { grid-template-columns: 1fr; gap: 16px; }
   .icon-3d-card { padding: 22px 16px 18px; }
-  /* Armored alien-core chamfered corners + glowing energy rail */
+  /* Armored chamfered corners + NVIDIA green energy rail */
 .stat-chip,
 .mode-panel,
 .feat-card,
 .mp-banner,
 .step-card {
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-  border-color: rgba(0, 255, 65, 0.22);
+  border-color: rgba(118, 185, 0, 0.28);
 }
 .feat-card,
 .step-card {
-  background: linear-gradient(165deg, #071208 0%, #030603 100%);
-  border-top: 2px solid rgba(0, 255, 65, 0.45);
+  background: linear-gradient(165deg, #0b1106 0%, #040602 100%);
+  border-top: 2px solid rgba(118, 185, 0, 0.55);
 }
 .stat-chip {
-  background: linear-gradient(160deg, #08150a, #030703);
-  border-top: 2px solid rgba(0, 255, 65, 0.55);
-}
-.icon-orb-core {
-  position: relative;
-  width: 178px;
-  height: 178px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: translateZ(34px);
-}
-.icon-dial-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2.5px dashed rgba(0, 255, 65, 0.72);
-  box-shadow: 0 0 28px rgba(0, 255, 65, 0.28), inset 0 0 18px rgba(0, 255, 65, 0.14);
-  animation: dialSpinCW 16s linear infinite;
-}
-.icon-orb-core .icon-orb-wrap {
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  border: 2px solid rgba(118, 255, 3, 0.75);
-  box-shadow: 0 0 36px rgba(0, 255, 65, 0.35);
-  transform: none;
+  background: linear-gradient(160deg, #0c1406, #040702);
+  border-top: 2px solid rgba(118, 185, 0, 0.62);
 }
 
 .icon-orb-wrap { width: 120px; height: 120px; border-radius: 26px; }
