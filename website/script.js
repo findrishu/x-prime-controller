@@ -167,7 +167,7 @@ function updateReelScroll() {
   const progress = Math.min(1, Math.max(0, -rect.top / maxScroll));
   const idx = Math.min(CHAPTERS.length - 1, Math.floor(progress * CHAPTERS.length));
   setChapter(idx);
-  if (reelFill) reelFill.style.height = `${Math.max(8, progress * 100)}%`;
+  if (reelFill) reelFill.style.width = `${Math.max(6, progress * 100)}%`;
 
   // Subtle parallax zoom on active video as user scrolls through each chapter
   const segProgress = (progress * CHAPTERS.length) % 1;
@@ -224,11 +224,10 @@ function update3DScroll() {
   }
 
   if (heroConsole && !heroHovering && y < 1100) {
-    const t = Math.min(1, y / 700);
-    const rx = 6 - t * 14;
-    const ry = -8 + t * 16;
-    const tz = -t * 45;
-    heroConsole.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(${tz.toFixed(1)}px)`;
+    const t = Math.min(1, y / 680);
+    const rx = 7 - t * 14;
+    const sc = 1 - t * 0.04;
+    heroConsole.style.transform = `rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(3)}) translateZ(0)`;
   }
 }
 window.addEventListener("scroll", () => requestAnimationFrame(update3DScroll), { passive: true });
