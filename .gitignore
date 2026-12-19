@@ -13,9 +13,12 @@ captures/
 
 # Python / PC Server
 pc_server/.venv/
+pc_server/build/
 __pycache__/
 *.py[cod]
 *.log
+*.exe
+*.lnk
 
 # OS / Editor
 .DS_Store

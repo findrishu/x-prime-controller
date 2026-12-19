@@ -4,25 +4,99 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
+import subprocess
 import sys
+import threading
 import time
 import tkinter as tk
+from pathlib import Path
 from tkinter import messagebox, ttk
 
 from protocol import DEFAULT_PORT
 from server import PocketPadServer, ServerStats, get_local_ips
 
 
+def _find_adb() -> str | None:
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    cand = Path(local_app) / "Android" / "Sdk" / "platform-tools" / "adb.exe"
+    return str(cand) if cand.exists() else None
+
+
+def _resource_path(filename: str) -> Path:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / filename
+
+
+class UsbTunnel:
+    """Sets up `adb reverse tcp:55556` ONLY while the server window is open, then removes it on exit."""
+
+    def __init__(self, port: int) -> None:
+        self.port = port
+        self.adb = _find_adb()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self.active = False
+
+    def start(self) -> None:
+        if not self.adb or self._thread is not None:
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._loop, name="XPrime-USB-Tunnel", daemon=True)
+        self._thread.start()
+
+    def _run(self, *args: str) -> subprocess.CompletedProcess | None:
+        assert self.adb is not None
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        try:
+            return subprocess.run(
+                [self.adb, *args],
+                capture_output=True,
+                text=True,
+                timeout=6,
+                creationflags=flags,
+            )
+        except Exception:
+            return None
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            res = self._run("reverse", "--list")
+            out = res.stdout if res and res.stdout else ""
+            if f"tcp:{self.port}" not in out:
+                rev = self._run("reverse", f"tcp:{self.port}", f"tcp:{self.port}")
+                self.active = bool(rev and rev.returncode == 0)
+            else:
+                self.active = True
+            self._stop.wait(2.5)
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=1.5)
+            self._thread = None
+        if self.adb:
+            self._run("reverse", "--remove", f"tcp:{self.port}")
+        self.active = False
+
+
 class PocketPadApp:
     """Tkinter dashboard for monitoring and controlling the PocketPad PC server."""
 
-    def __init__(self, server: PocketPadServer) -> None:
+    def __init__(self, server: PocketPadServer, tunnel: UsbTunnel | None = None) -> None:
         self.server = server
+        self.tunnel = tunnel
         self.root = tk.Tk()
         self.root.title("X-PRIME PC Server")
-        self.root.geometry("580x500")
+        self.root.geometry("580x520")
         self.root.resizable(False, False)
         self.root.configure(bg="#0F172A")
+        ico = _resource_path("xprime.ico")
+        if ico.exists():
+            try:
+                self.root.iconbitmap(str(ico))
+            except Exception:
+                pass
 
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -167,9 +241,9 @@ class PocketPadApp:
 
         tk.Label(
             self.root,
-            text="Tip: If your phone doesn't auto-discover the PC, allow UDP port 55555 in Windows Firewall.",
+            text="Security: Ports stay open ONLY while this window is open (TCP 55556 = localhost only). Close to shut down immediately.",
             font=("Segoe UI", 8),
-            fg=muted,
+            fg="#4ADE80",
             bg=bg,
         ).pack(side=tk.BOTTOM, pady=10)
 
@@ -212,7 +286,11 @@ class PocketPadApp:
         self.root.after(80, self._schedule_refresh)
 
     def _on_close(self) -> None:
-        self.server.stop()
+        try:
+            self.server.stop()
+        finally:
+            if self.tunnel is not None:
+                self.tunnel.stop()
         self.root.destroy()
 
     def run(self) -> None:
@@ -245,11 +323,16 @@ def main() -> int:
 
     server = PocketPadServer(port=args.port, dry_run=args.dry_run)
     server.start()
+    tunnel = UsbTunnel(server.bound_tcp_port)
+    tunnel.start()
 
     if args.cli:
-        run_cli(server)
+        try:
+            run_cli(server)
+        finally:
+            tunnel.stop()
     else:
-        app = PocketPadApp(server)
+        app = PocketPadApp(server, tunnel=tunnel)
         app.run()
     return 0
 

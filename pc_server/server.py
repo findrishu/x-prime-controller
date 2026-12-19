@@ -144,26 +144,26 @@ class PocketPadServer:
 
         tcp_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         tcp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        tcp_sock.bind((self.host, self.tcp_port))
+        # Bind USB Direct TCP exclusively to localhost (never exposed on Wi-Fi/LAN!)
+        tcp_sock.bind(("127.0.0.1", self.tcp_port))
         tcp_sock.listen(8)
         tcp_sock.settimeout(0.5)
         self._tcp_sock = tcp_sock
 
         self._running = True
 
-        self._recv_thread = threading.Thread(target=self._recv_loop, name="VoltPad-UDP", daemon=True)
-        self._tcp_thread = threading.Thread(target=self._tcp_accept_loop, name="VoltPad-TCP", daemon=True)
+        self._recv_thread = threading.Thread(target=self._recv_loop, name="XPrime-UDP", daemon=True)
+        self._tcp_thread = threading.Thread(target=self._tcp_accept_loop, name="XPrime-TCP", daemon=True)
         self._watchdog_thread = threading.Thread(
-            target=self._watchdog_loop, name="VoltPad-Watchdog", daemon=True
+            target=self._watchdog_loop, name="XPrime-Watchdog", daemon=True
         )
         self._recv_thread.start()
         self._tcp_thread.start()
         self._watchdog_thread.start()
         logger.info(
-            "VoltPad multi-player server listening on UDP %s:%d and TCP %s:%d (max %d controllers)",
+            "X-PRIME multi-player server listening on UDP %s:%d and TCP 127.0.0.1:%d (max %d controllers)",
             self.host,
             self.bound_port,
-            self.host,
             self.bound_tcp_port,
             MAX_SLOTS,
         )
@@ -191,7 +191,7 @@ class PocketPadServer:
             if t is not None:
                 t.join(timeout=1.5)
         self.backend.reset_all()
-        logger.info("VoltPad server stopped.")
+        logger.info("X-PRIME server stopped — all ports closed.")
 
     def _recv_loop(self) -> None:
         assert self._sock is not None
