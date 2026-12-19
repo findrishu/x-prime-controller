@@ -117,13 +117,19 @@
       </div>
     </section>
 
-    <!-- Scroll-Driven Cinematic Video Reel -->
+    <!-- Scroll-Driven Cinematic Video Reel (with instant screenshot fallback on mobile/web) -->
     <section id="showcase" class="reel-track" aria-label="Scroll-driven gaming showcase">
       <div class="reel-sticky">
-        <video class="reel-video active" data-chapter="0" src="videos/fps.mp4" autoplay muted loop playsinline preload="auto"></video>
-        <video class="reel-video" data-chapter="1" src="videos/flight.mp4" autoplay muted loop playsinline preload="auto"></video>
-        <video class="reel-video" data-chapter="2" src="videos/racing.mp4" autoplay muted loop playsinline preload="auto"></video>
-        <video class="reel-video" data-chapter="3" src="videos/fighter.mp4" autoplay muted loop playsinline preload="auto"></video>
+        <!-- Always-visible crisp fallback backdrops (never shows black screen if video isn't hosted or fails) -->
+        <img class="reel-fallback active" data-chapter="0" src="screenshots/act.png" alt="ACT mode backdrop" loading="lazy" />
+        <img class="reel-fallback" data-chapter="1" src="screenshots/kbm.png" alt="Flight mode backdrop" loading="lazy" />
+        <img class="reel-fallback" data-chapter="2" src="screenshots/race.png" alt="Racing mode backdrop" loading="lazy" />
+        <img class="reel-fallback" data-chapter="3" src="screenshots/fight.png" alt="Fighter mode backdrop" loading="lazy" />
+
+        <video class="reel-video active" data-chapter="0" data-src="videos/fps.mp4" poster="screenshots/act.png" muted loop playsinline webkit-playsinline preload="none"></video>
+        <video class="reel-video" data-chapter="1" data-src="videos/flight.mp4" poster="screenshots/kbm.png" muted loop playsinline webkit-playsinline preload="none"></video>
+        <video class="reel-video" data-chapter="2" data-src="videos/racing.mp4" poster="screenshots/race.png" muted loop playsinline webkit-playsinline preload="none"></video>
+        <video class="reel-video" data-chapter="3" data-src="videos/fighter.mp4" poster="screenshots/fight.png" muted loop playsinline webkit-playsinline preload="none"></video>
 
         <div class="reel-vignette" aria-hidden="true"></div>
 

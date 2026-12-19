@@ -140,28 +140,73 @@ const CHAPTERS = [
 
 const reelTrack = document.getElementById("showcase");
 const reelVideos = document.querySelectorAll(".reel-video");
+const reelFallbacks = document.querySelectorAll(".reel-fallback");
 const reelDots = document.querySelectorAll(".reel-dot");
 const reelCounter = document.getElementById("reel-counter");
 const reelTag = document.getElementById("reel-mode-tag");
 const reelTitle = document.getElementById("reel-title");
 const reelDesc = document.getElementById("reel-desc");
 const reelFill = document.getElementById("reel-rail-fill");
+const isMobileViewport = () => window.matchMedia("(max-width: 920px)").matches;
 let activeChapter = 0;
 
-function setChapter(idx) {
-  if (idx === activeChapter || !CHAPTERS[idx]) return;
+function ensureVideoLoaded(idx) {
+  const vid = reelVideos[idx];
+  if (!vid || vid.dataset.loaded === "1" || vid.dataset.failed === "1") return;
+  const src = vid.dataset.src;
+  if (!src) return;
+  vid.dataset.loaded = "1";
+  vid.addEventListener(
+    "loadeddata",
+    () => {
+      vid.classList.add("ready");
+      if (idx === activeChapter) vid.play().catch(() => {});
+    },
+    { once: true }
+  );
+  vid.addEventListener(
+    "error",
+    () => {
+      vid.dataset.failed = "1";
+      vid.classList.remove("ready");
+      vid.style.display = "none";
+    },
+    { once: true }
+  );
+  vid.src = src;
+  vid.load();
+}
+
+function setChapter(idx, force = false) {
+  if (!CHAPTERS[idx]) return;
+  if (!force && idx === activeChapter) return;
   activeChapter = idx;
-  reelVideos.forEach((v, i) => v.classList.toggle("active", i === idx));
+
+  reelFallbacks.forEach((img, i) => img.classList.toggle("active", i === idx));
+  reelVideos.forEach((v, i) => {
+    const isAct = i === idx;
+    v.classList.toggle("active", isAct);
+    if (isAct && v.classList.contains("ready")) {
+      v.play().catch(() => {});
+    } else if (!isAct) {
+      v.pause();
+    }
+  });
+  ensureVideoLoaded(idx);
+
   reelDots.forEach((d, i) => d.classList.toggle("active", i === idx));
   const c = CHAPTERS[idx];
   if (reelCounter) reelCounter.textContent = `0${idx + 1} / 0${CHAPTERS.length}`;
   if (reelTag) reelTag.textContent = c.tag;
   if (reelTitle) reelTitle.textContent = c.title;
   if (reelDesc) reelDesc.textContent = c.desc;
+  if (reelFill && isMobileViewport()) {
+    reelFill.style.height = `${((idx + 1) / CHAPTERS.length) * 100}%`;
+  }
 }
 
 function updateReelScroll() {
-  if (!reelTrack) return;
+  if (!reelTrack || isMobileViewport()) return;
   const rect = reelTrack.getBoundingClientRect();
   const maxScroll = Math.max(1, reelTrack.offsetHeight - window.innerHeight);
   const progress = Math.min(1, Math.max(0, -rect.top / maxScroll));
@@ -169,22 +214,23 @@ function updateReelScroll() {
   setChapter(idx);
   if (reelFill) reelFill.style.height = `${Math.max(8, progress * 100)}%`;
 
-  // Subtle parallax zoom on active video as user scrolls through each chapter
   const segProgress = (progress * CHAPTERS.length) % 1;
   const activeVid = reelVideos[activeChapter];
-  if (activeVid) {
-    const scale = 1.09 - segProgress * 0.09;
+  if (activeVid && activeVid.classList.contains("ready")) {
+    const scale = 1.07 - segProgress * 0.07;
     activeVid.style.transform = `scale(${scale.toFixed(3)})`;
   }
 }
 
+setChapter(0, true);
 window.addEventListener("scroll", () => requestAnimationFrame(updateReelScroll), { passive: true });
 updateReelScroll();
 
 reelDots.forEach((dot) => {
   dot.addEventListener("click", () => {
-    if (!reelTrack) return;
     const idx = Number(dot.dataset.jump || 0);
+    setChapter(idx, true);
+    if (!reelTrack || isMobileViewport()) return;
     const maxScroll = Math.max(1, reelTrack.offsetHeight - window.innerHeight);
     const targetY = reelTrack.offsetTop + (idx + 0.12) * (maxScroll / CHAPTERS.length);
     window.scrollTo({ top: targetY, behavior: "smooth" });
@@ -217,13 +263,13 @@ function update3DScroll() {
   const pct = Math.min(100, (y / maxDoc) * 100);
   if (scrollBar) scrollBar.style.width = `${pct.toFixed(2)}%`;
 
-  if (bgGrid) {
+  if (bgGrid && !isMobileViewport()) {
     const gridTilt = Math.min(18, y * 0.014);
     const gridShift = -(y * 0.08) % 56;
     bgGrid.style.transform = `perspective(900px) rotateX(${gridTilt.toFixed(2)}deg) translateY(${gridShift.toFixed(1)}px)`;
   }
 
-  if (heroConsole && !heroHovering && y < 1100) {
+  if (heroConsole && !heroHovering && !isMobileViewport() && y < 1100) {
     const t = Math.min(1, y / 700);
     const rx = 6 - t * 14;
     const ry = -8 + t * 16;
