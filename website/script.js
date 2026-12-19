@@ -343,6 +343,64 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeLightbox();
 });
 
+// Mobile Navigation Drawer
+const navToggle = document.getElementById("nav-toggle");
+const navLinks = document.getElementById("nav-links");
+if (navToggle && navLinks) {
+  navToggle.addEventListener("click", () => {
+    const open = navLinks.classList.toggle("open");
+    navToggle.classList.toggle("open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+  });
+  navLinks.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navLinks.classList.remove("open");
+      navToggle.classList.remove("open");
+      navToggle.setAttribute("aria-expanded", "false");
+    });
+  });
+}
+
+// Real APK download counter (tracks actual clicks locally in localStorage;
+// swap GITHUB_REPO below once published to show real global GitHub Releases download counts)
+const GITHUB_REPO = ""; // e.g. "your-username/x-prime-controller"
+const DL_STORAGE_KEY = "xprime_local_downloads";
+
+function updateDlCountUi(val) {
+  const heroCount = document.getElementById("hero-dl-count");
+  if (heroCount) heroCount.textContent = String(val);
+  document.querySelectorAll(".dl-count-sync").forEach((el) => {
+    el.textContent = String(val);
+  });
+}
+
+let dlCount = parseInt(localStorage.getItem(DL_STORAGE_KEY) || "0", 10);
+if (Number.isNaN(dlCount) || dlCount < 0) dlCount = 0;
+updateDlCountUi(dlCount);
+
+document.querySelectorAll(".apk-dl-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    dlCount += 1;
+    localStorage.setItem(DL_STORAGE_KEY, String(dlCount));
+    updateDlCountUi(dlCount);
+  });
+});
+
+if (GITHUB_REPO) {
+  fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases`)
+    .then((r) => (r.ok ? r.json() : []))
+    .then((releases) => {
+      let total = 0;
+      releases.forEach((rel) => {
+        (rel.assets || []).forEach((asset) => {
+          if (asset.name && asset.name.endsWith(".apk")) total += asset.download_count || 0;
+        });
+      });
+      if (total > 0) updateDlCountUi(total);
+    })
+    .catch(() => {});
+}
+
 // Copy command buttons
 document.querySelectorAll(".copy-btn").forEach((btn) => {
   btn.addEventListener("click", async () => {

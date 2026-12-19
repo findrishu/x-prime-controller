@@ -27,7 +27,7 @@
         <span class="brand-name">X-<span>PRIME</span></span>
       </a>
 
-      <nav class="nav-links">
+      <nav class="nav-links" id="nav-links">
         <a href="#showcase">Showcase</a>
         <a href="#modes">Modes</a>
         <a href="#gallery">Screenshots</a>
@@ -36,7 +36,12 @@
         <a href="#setup">Setup</a>
       </nav>
 
-      <a href="#setup" class="btn btn-sm btn-primary">GET X-PRIME</a>
+      <div class="nav-actions">
+        <a href="#setup" class="btn btn-sm btn-primary nav-cta">GET X-PRIME</a>
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -62,8 +67,16 @@
         </p>
 
         <div class="hero-actions">
-          <a href="#setup" class="btn btn-primary"><span>INSTALL APK &amp; PC SERVER</span></a>
+          <a href="downloads/X-PRIME.apk" download="X-PRIME.apk" class="btn btn-primary apk-dl-btn">
+            <span>⬇ DOWNLOAD APK (3.01 MB)</span>
+          </a>
           <a href="#showcase" class="btn btn-ghost"><span>SCROLL EXPERIENCE ↓</span></a>
+        </div>
+        <div class="dl-meta">
+          <span class="dl-dot"></span>
+          <span>Android 8.0+ • Signed Debug Build •</span>
+          <strong id="hero-dl-count">0</strong>
+          <span>downloads (this browser)</span>
         </div>
 
         <div class="stats-row">
@@ -297,12 +310,12 @@
       <div class="steps-grid">
         <div class="step-card">
           <span class="step-num">01</span>
-          <h3>Build / Install APK</h3>
-          <p>Build from <code>android_app/</code> or download the release APK and install via ADB.</p>
-          <div class="code-box">
-            <code>adb install -r app-debug.apk</code>
-            <button class="copy-btn" data-copy="adb install -r app-debug.apk">COPY</button>
-          </div>
+          <h3>Download &amp; Install APK</h3>
+          <p>Download <strong>X-PRIME.apk</strong> (3.01 MB) directly to your Android phone, or install via ADB.</p>
+          <a href="downloads/X-PRIME.apk" download="X-PRIME.apk" class="btn btn-primary btn-dl-full apk-dl-btn">
+            <span>⬇ DOWNLOAD X-PRIME.APK</span>
+          </a>
+          <p class="dl-note mono">Local downloads: <strong class="dl-count-sync">0</strong> • Android 8.0+</p>
         </div>
 
         <div class="step-card">
