@@ -476,6 +476,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         }
         kbmView = TouchpadKeyboardView(this).apply {
             visibility = View.GONE
+            onRequestProfileDialog = { showKbmProfileDialog() }
             actionListener = object : TouchpadKeyboardView.ActionListener {
                 override fun onMouseMove(dx: Float, dy: Float) = client.sendMouseMove(dx, dy)
                 override fun onMouseButton(btn: String, down: Boolean) = client.sendMouseButton(btn, down)
@@ -997,6 +998,141 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
             }
         }
         dialog.show()
+    }
+
+    private fun showKbmProfileDialog() {
+        val currentId = KbmProfiles.getActiveProfileId(this)
+        val scroll = ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(8))
+            setBackgroundColor(Color.parseColor("#0B0B0F"))
+        }
+        scroll.addView(root)
+
+        root.addView(TextView(this).apply {
+            text = "Choose a game preset or remap individual buttons."
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 0, 0, dp(10))
+        })
+
+        var dlg: AlertDialog? = null
+        for (p in KbmProfiles.PROFILES) {
+            val active = p.id == currentId
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = pillDrawable(
+                    if (active) "#162409" else "#121218",
+                    if (active) "#76B900" else "#262632",
+                    dp(12).toFloat()
+                )
+                setOnClickListener {
+                    KbmProfiles.setActiveProfileId(this@MainActivity, p.id)
+                    kbmView.reloadProfile()
+                    Haptics.doublePulse(this@MainActivity, hapticsEnabled)
+                    Toast.makeText(this@MainActivity, "KBM Profile: ${p.title}", Toast.LENGTH_SHORT).show()
+                    dlg?.dismiss()
+                }
+            }
+            card.addView(TextView(this).apply {
+                text = (if (active) "● " else "") + p.title
+                textSize = 13f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (active) Color.parseColor("#A3E635") else Color.WHITE)
+            })
+            card.addView(TextView(this).apply {
+                text = p.description
+                textSize = 10.5f
+                setTextColor(Color.parseColor("#8A8A93"))
+            })
+            root.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
+        }
+
+        dlg = darkDialogBuilder()
+            .setTitle("KBM Game Profiles")
+            .setView(scroll)
+            .setPositiveButton("Remap Buttons") { _, _ -> showKbmRemapPickerDialog() }
+            .setNeutralButton("Reset Profile") { _, _ ->
+                KbmProfiles.resetProfileOverrides(this, currentId)
+                kbmView.reloadProfile()
+                Toast.makeText(this, "Profile reset to defaults", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Close", null)
+            .create()
+        dlg.show()
+    }
+
+    private fun showKbmRemapPickerDialog() {
+        val currentId = KbmProfiles.getActiveProfileId(this)
+        val buttons = kbmView.getRemappableButtons()
+        val labels = buttons.map { "${it.second}  →  [${it.third.uppercase()}]" }.toTypedArray()
+        darkDialogBuilder()
+            .setTitle("Remap • ${KbmProfiles.getProfileMeta(currentId).shortName}")
+            .setItems(labels) { _, which ->
+                val (id, curLabel, curBind) = buttons[which]
+                showEditKeyBindDialog(currentId, id, curLabel, curBind)
+            }
+            .setNegativeButton("Back") { _, _ -> showKbmProfileDialog() }
+            .show()
+    }
+
+    private fun showEditKeyBindDialog(profileId: String, controlId: String, curLabel: String, curBind: String) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(6))
+        }
+        val labelInput = EditText(this).apply {
+            setText(curLabel)
+            hint = "Button Label (e.g. FIRE, FLAPS)"
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#6B7280"))
+        }
+        val keyInput = EditText(this).apply {
+            setText(curBind)
+            hint = "Keys (e.g. lmb, rmb, space, shift, g, f)"
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#6B7280"))
+        }
+        box.addView(TextView(this).apply {
+            text = "Button Label"
+            textSize = 11f
+            setTextColor(Color.parseColor("#94A3B8"))
+        })
+        box.addView(labelInput)
+        box.addView(TextView(this).apply {
+            text = "PC Key(s) — comma separated (lmb, rmb, space, shift, ctrl, alt, tab, esc, a–z, 0–9)"
+            textSize = 11f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, dp(10), 0, 0)
+        })
+        box.addView(keyInput)
+
+        darkDialogBuilder()
+            .setTitle("Edit Button")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val newLabel = labelInput.text.toString().trim().uppercase().ifEmpty { curLabel }
+                val rawKeys = keyInput.text.toString().trim()
+                val (kind, keys) = KbmProfiles.parseBindingInput(rawKeys)
+                if (keys.isEmpty()) {
+                    Toast.makeText(this, "Enter at least one valid key", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val sub = keys.joinToString("•").uppercase()
+                KbmProfiles.saveUserOverride(
+                    this, profileId, controlId,
+                    KbmProfiles.KeyOverride(newLabel, sub, keys, kind)
+                )
+                kbmView.reloadProfile()
+                Toast.makeText(this, "$newLabel → ${keys.joinToString("+").uppercase()}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showTypeTextDialog() {

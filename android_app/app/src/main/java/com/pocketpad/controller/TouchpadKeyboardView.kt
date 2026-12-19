@@ -39,11 +39,38 @@ class TouchpadKeyboardView @JvmOverloads constructor(
     }
 
     var actionListener: ActionListener? = null
+    var onRequestProfileDialog: (() -> Unit)? = null
     var hapticsEnabled: Boolean = true
     var mouseSensitivity: Float = 1.6f
     var iconScale: Float = 1.0f
     var controlScale: Float = 1.0f
     var swapSides: Boolean = false // false = W/S Left & A/D Right (BGMI style); true = swapped
+    var activeProfileId: String = KbmProfiles.getActiveProfileId(context)
+
+    fun reloadProfile() {
+        resetAllTouches()
+        activeProfileId = KbmProfiles.getActiveProfileId(context)
+        refreshLayout()
+    }
+
+    fun getRemappableButtons(): List<Triple<String, String, String>> {
+        return controls
+            .filter { it.kind == "key" || it.kind == "mouse" }
+            .filter { it.id != "mb_left" && it.id != "mb_right" && it.id != "enter_ok" }
+            .map {
+                val bindText = if (it.kind == "mouse") {
+                    when (it.keys.firstOrNull()) {
+                        "left" -> "lmb"
+                        "right" -> "rmb"
+                        "middle" -> "mmb"
+                        else -> it.keys.joinToString(", ")
+                    }
+                } else {
+                    it.keys.joinToString(", ")
+                }
+                Triple(it.id, it.label, bindText)
+            }
+    }
 
     private val trackpadRect = RectF()
 
@@ -93,7 +120,9 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         if (ejectPointerId != MotionEvent.INVALID_POINTER_ID && !ejectArmed) {
             ejectArmed = true
             Haptics.heavy(context, hapticsEnabled)
-            emitKeyCounted("y", true)
+            val ej = controls.firstOrNull { it.id == "r2_y" }
+            if (ej != null) for (k in ej.keys) emitKeyCounted(k, true)
+            else emitKeyCounted("y", true)
             invalidate()
         }
     }
@@ -432,8 +461,33 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     kind = "mouse", isDome = false, rect = RectF(trackpadRect.right - uW, uY1, trackpadRect.right, bodyBottom)
                 )
             )
+            // Compact Game-Profile switcher pill at top-center of trackpad
+            val pMeta = KbmProfiles.getProfileMeta(activeProfileId)
+            val pW = (trackpadRect.width() * 0.62f).coerceIn(dp * 104f, dp * 168f)
+            val pH = dp * 24f
+            val pTop = trackpadRect.top + dp * 8f
+            controls.add(
+                PadControl(
+                    id = "kbm_profile", label = "${pMeta.shortName} ▾", sub = "", keys = emptyList(),
+                    kind = "profile", isDome = false, accent = Color.parseColor("#76B900"),
+                    rect = RectF(trackpadRect.centerX() - pW * 0.5f, pTop, trackpadRect.centerX() + pW * 0.5f, pTop + pH)
+                )
+            )
         } else {
             trackpadRect.setEmpty()
+        }
+
+        // Apply active game profile & user custom key overrides
+        for (i in controls.indices) {
+            val c = controls[i]
+            if (c.kind != "key" && c.kind != "mouse") continue
+            val ov = KbmProfiles.getEffectiveOverride(context, activeProfileId, c.id) ?: continue
+            controls[i] = c.copy(
+                label = if (ov.label.isNotEmpty()) ov.label else c.label,
+                sub = ov.sub,
+                keys = if (ov.keys.isNotEmpty()) ov.keys else c.keys,
+                kind = ov.kind
+            )
         }
     }
 
@@ -657,8 +711,13 @@ class TouchpadKeyboardView @JvmOverloads constructor(
     private fun setBoostLock(locked: Boolean) {
         if (boostLocked == locked) return
         boostLocked = locked
-        emitKeyCounted("t", locked)
-        emitKeyCounted("shift", locked)
+        val b = controls.firstOrNull { it.id == "boost" }
+        val keys = b?.keys?.ifEmpty { listOf("t", "shift") } ?: listOf("t", "shift")
+        if (b?.kind == "mouse") {
+            for (m in keys) actionListener?.onMouseButton(m, locked)
+        } else {
+            for (k in keys) emitKeyCounted(k, locked)
+        }
         Haptics.doublePulse(context, hapticsEnabled)
     }
 
@@ -667,6 +726,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
             "key" -> for (k in c.keys) emitKeyCounted(k, down)
             "mouse" -> for (m in c.keys) actionListener?.onMouseButton(m, down)
             "type" -> if (down) actionListener?.onRequestTypeText()
+            "profile" -> if (down) onRequestProfileDialog?.invoke()
             "boost_lock" -> if (down) setBoostLock(!boostLocked)
         }
     }
@@ -845,7 +905,11 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     val wasArmed = ejectArmed
                     ejectArmed = false
                     pointerControls.remove(pid)
-                    if (wasArmed) emitKeyCounted("y", false)
+                    if (wasArmed) {
+                        val ej = controls.firstOrNull { it.id == "r2_y" }
+                        if (ej != null) for (k in ej.keys) emitKeyCounted(k, false)
+                        else emitKeyCounted("y", false)
+                    }
                     invalidate()
                     return true
                 }
