@@ -14,6 +14,13 @@ import android.os.VibratorManager
  */
 object Haptics {
 
+    /** Global vibration strength multiplier (0.0 = muted, 1.0 = full power). */
+    var intensityScale: Float = 1.0f
+
+    private fun scaleAmp(baseAmp: Int): Int {
+        return (baseAmp * intensityScale.coerceIn(0f, 1f)).toInt().coerceIn(1, 255)
+    }
+
     private fun getVibrator(context: Context): Vibrator? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -57,36 +64,46 @@ object Haptics {
 
     /** Crisp mechanical tap (buttons, keys, D-pad, tabs). */
     fun click(context: Context, enabled: Boolean) {
-        if (!enabled) return
-        vibrateEffect(context, VibrationEffect.createOneShot(18L, 195))
+        if (!enabled || intensityScale <= 0.01f) return
+        vibrateEffect(context, VibrationEffect.createOneShot(18L, scaleAmp(195)))
     }
 
     /** Strong punchy kick (FIRE, MISSILE, NITRO, RAGE, HEAT, combos). */
     fun heavy(context: Context, enabled: Boolean) {
-        if (!enabled) return
-        vibrateEffect(context, VibrationEffect.createOneShot(28L, 255))
+        if (!enabled || intensityScale <= 0.01f) return
+        vibrateEffect(context, VibrationEffect.createOneShot(28L, scaleAmp(255)))
     }
 
     /** Subtle detent tick (throttle/pedal notch every 10%). */
     fun detent(context: Context, enabled: Boolean) {
-        if (!enabled) return
-        vibrateEffect(context, VibrationEffect.createOneShot(10L, 135))
+        if (!enabled || intensityScale <= 0.01f) return
+        vibrateEffect(context, VibrationEffect.createOneShot(10L, scaleAmp(135)))
     }
 
     /** Crisp double pulse (ZERO calibration / connect). */
     fun doublePulse(context: Context, enabled: Boolean) {
-        if (!enabled) return
+        if (!enabled || intensityScale <= 0.01f) return
         val timings = longArrayOf(0L, 16L, 42L, 22L)
-        val amps = intArrayOf(0, 180, 0, 240)
+        val amps = intArrayOf(0, scaleAmp(180), 0, scaleAmp(240))
         vibrateEffect(context, VibrationEffect.createWaveform(timings, amps, -1))
     }
 
     /** Escalating core-ready power-up waveform synced with startup sound on app open. */
     fun startupPowerUp(context: Context, enabled: Boolean) {
-        if (!enabled) return
+        if (!enabled || intensityScale <= 0.01f) return
         val timings = longArrayOf(0L, 28L, 65L, 40L, 55L, 52L, 55L, 88L)
-        val amps = intArrayOf(0, 145, 0, 190, 0, 230, 0, 255)
+        val amps = intArrayOf(0, scaleAmp(145), 0, scaleAmp(190), 0, scaleAmp(230), 0, scaleAmp(255))
         vibrateEffect(context, VibrationEffect.createWaveform(timings, amps, -1))
+    }
+
+    /** Instant preview pulse for the Settings haptic strength slider. */
+    fun preview(context: Context, scale: Float) {
+        val prev = intensityScale
+        intensityScale = scale.coerceIn(0f, 1f)
+        if (intensityScale > 0.01f) {
+            vibrateEffect(context, VibrationEffect.createOneShot(26L, scaleAmp(245)))
+        }
+        intensityScale = prev
     }
 
     private var fireLoopActive = false
@@ -96,12 +113,12 @@ object Haptics {
      * Repeats on the hardware vibrator motor (~15 rounds/sec) until stopLoop() is called.
      */
     fun startFireLoop(context: Context, enabled: Boolean) {
-        if (!enabled || fireLoopActive) return
+        if (!enabled || fireLoopActive || intensityScale <= 0.01f) return
         val vib = getVibrator(context) ?: return
         if (!vib.hasVibrator()) return
         fireLoopActive = true
         val timings = longArrayOf(0L, 22L, 46L)
-        val amps = intArrayOf(0, 245, 0)
+        val amps = intArrayOf(0, scaleAmp(245), 0)
         val effect = VibrationEffect.createWaveform(timings, amps, 0)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -138,8 +155,8 @@ object Haptics {
 
     /** Game rumble feedback sent from PC XInput. */
     fun rumble(context: Context, enabled: Boolean, intensity: Float) {
-        if (!enabled || intensity < 0.05f || fireLoopActive) return
-        val amp = (intensity.coerceIn(0f, 1f) * 255f).toInt().coerceIn(20, 255)
+        if (!enabled || intensity < 0.05f || fireLoopActive || intensityScale <= 0.01f) return
+        val amp = scaleAmp((intensity.coerceIn(0f, 1f) * 255f).toInt().coerceIn(20, 255))
         vibrateEffect(context, VibrationEffect.createOneShot(50L, amp))
     }
 }

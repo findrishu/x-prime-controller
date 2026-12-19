@@ -41,6 +41,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
 
     private companion object {
         const val DEFAULT_HAPTICS = true
+        const val DEFAULT_HAPTIC_INTENSITY = 1.0f
         const val DEFAULT_RUMBLE = true
         const val DEFAULT_DEADZONE = 0.08f
         const val DEFAULT_RS_SENS = 0.55f
@@ -103,6 +104,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
 
     private var rumbleEnabled = DEFAULT_RUMBLE
     private var hapticsEnabled = DEFAULT_HAPTICS
+    private var hapticIntensity = DEFAULT_HAPTIC_INTENSITY
     private var stickDeadzone = DEFAULT_DEADZONE
     private var rightStickSensitivity = DEFAULT_RS_SENS
     private var gyroSensitivity = DEFAULT_GYRO_SENS
@@ -227,6 +229,8 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
 
     private fun loadPreferences() {
         hapticsEnabled = prefs.getBoolean("haptics", DEFAULT_HAPTICS)
+        hapticIntensity = prefs.getFloat("haptic_intensity", DEFAULT_HAPTIC_INTENSITY).coerceIn(0f, 1f)
+        Haptics.intensityScale = hapticIntensity
         rumbleEnabled = prefs.getBoolean("rumble", DEFAULT_RUMBLE)
         stickDeadzone = prefs.getFloat("deadzone", DEFAULT_DEADZONE)
         rightStickSensitivity = prefs.getFloat("rs_sens", DEFAULT_RS_SENS).coerceIn(0.20f, 1.50f)
@@ -254,6 +258,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
     private fun savePreferences() {
         prefs.edit()
             .putBoolean("haptics", hapticsEnabled)
+            .putFloat("haptic_intensity", hapticIntensity)
             .putBoolean("rumble", rumbleEnabled)
             .putFloat("deadzone", stickDeadzone)
             .putFloat("rs_sens", rightStickSensitivity)
@@ -273,6 +278,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
     }
 
     private fun applySettingsToViews() {
+        Haptics.intensityScale = hapticIntensity
         gamepadView.hapticsEnabled = hapticsEnabled
         gamepadView.stickDeadzone = stickDeadzone
         gamepadView.rightStickSensitivity = rightStickSensitivity
@@ -845,7 +851,20 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         // Section 1: Feedback & Haptics
         val feedbackCard = addSectionCard("FEEDBACK & HAPTICS", "#4ADE80")
         val cbHaptics = makeSwitchRow(feedbackCard, "Touch & Fire Recoil Haptics", "Live gunfire recoil & crisp button vibration", hapticsEnabled, true)
-        val cbRumble = makeSwitchRow(feedbackCard, "PC Game Rumble", "Xbox vibration sent from PC games", rumbleEnabled, false)
+        val cbRumble = makeSwitchRow(feedbackCard, "PC Game Rumble", "Xbox vibration sent from PC games", rumbleEnabled, true)
+        val (hapLbl, hapSeek) = makeCardSlider(feedbackCard, "Haptic Strength", 0, 100, (hapticIntensity * 100f).roundToInt(), false) {
+            if (it == 0) "OFF" else "$it%"
+        }
+        hapSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                hapLbl.text = if (p == 0) "OFF" else "$p%"
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {
+                val p = s?.progress ?: 100
+                Haptics.preview(this@MainActivity, p / 100f)
+            }
+        })
 
         // Section 2: Layout & Controls
         val layoutCard = addSectionCard("LAYOUT & SIZING", "#FB923C")
@@ -919,6 +938,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
             .setView(scroll)
             .setPositiveButton("Save") { _, _ ->
                 hapticsEnabled = cbHaptics.isChecked
+                hapticIntensity = hapSeek.progress / 100f
                 rumbleEnabled = cbRumble.isChecked
                 kbmSwapSides = cbSwapKbm.isChecked
                 padKbmMirror = cbPadKbm.isChecked
@@ -940,6 +960,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 cbHaptics.isChecked = DEFAULT_HAPTICS
                 cbRumble.isChecked = DEFAULT_RUMBLE
+                hapSeek.progress = (DEFAULT_HAPTIC_INTENSITY * 100f).roundToInt()
                 cbSwapKbm.isChecked = DEFAULT_KBM_SWAP
                 cbPadKbm.isChecked = DEFAULT_PAD_KBM
                 selectedSlot = -1
@@ -951,6 +972,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 gyroSeek.progress = (DEFAULT_GYRO_SENS * 100f).roundToInt() - 50
                 mouseSeek.progress = (DEFAULT_MOUSE_SENS * 100f).roundToInt() - 50
 
+                hapLbl.text = "100%"
                 ctrlLbl.text = "100%"
                 iconLbl.text = "100%"
                 dzLbl.text = "8%"
@@ -959,6 +981,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 mouseLbl.text = "1.60x"
 
                 hapticsEnabled = DEFAULT_HAPTICS
+                hapticIntensity = DEFAULT_HAPTIC_INTENSITY
                 rumbleEnabled = DEFAULT_RUMBLE
                 kbmSwapSides = DEFAULT_KBM_SWAP
                 padKbmMirror = DEFAULT_PAD_KBM
