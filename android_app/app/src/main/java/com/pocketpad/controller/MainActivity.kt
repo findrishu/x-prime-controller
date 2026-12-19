@@ -579,7 +579,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val ipInput = EditText(this).apply {
-            hint = "192.168.1.34"
+            hint = "192.168.1.10"
             setText(prefs.getString("last_ip", "") ?: "")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#52525B"))
