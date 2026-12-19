@@ -363,7 +363,7 @@ if (navToggle && navLinks) {
 
 // Real APK download counter (tracks actual clicks locally in localStorage;
 // swap GITHUB_REPO below once published to show real global GitHub Releases download counts)
-const GITHUB_REPO = ""; // e.g. "your-username/x-prime-controller"
+const GITHUB_REPO = "findrishu/x-prime-controller";
 const DL_STORAGE_KEY = "xprime_local_downloads";
 
 function updateDlCountUi(val) {
