@@ -304,7 +304,7 @@ object Ui3D {
     }
 
     /**
-     * Xbox-style rounded-square 3D tactile cap (used for W/S/A/D so they stay square with Xbox glass depth).
+     * Xbox-style glossy piano-black acrylic rounded-square 3D button (GameBanana wet-glass glow).
      */
     fun drawXboxSquare3D(
         canvas: Canvas,
@@ -316,73 +316,122 @@ object Ui3D {
         fillPaint: Paint,
         strokePaint: Paint
     ) {
-        val sock = RectF(rect.left - 3.5f * dp, rect.top - 3.5f * dp, rect.right + 3.5f * dp, rect.bottom + 3.5f * dp)
-        val sockR = cornerRadius + 3.5f * dp
+        val hasColor = accent != Color.WHITE
+        val ar = Color.red(accent)
+        val ag = Color.green(accent)
+        val ab = Color.blue(accent)
 
-        if (pressed) {
-            strokePaint.strokeWidth = 10f * dp
-            strokePaint.color = Color.argb(75, Color.red(accent), Color.green(accent), Color.blue(accent))
+        val sock = RectF(rect.left - 3.6f * dp, rect.top - 3.6f * dp, rect.right + 3.6f * dp, rect.bottom + 3.6f * dp)
+        val sockR = cornerRadius + 3.6f * dp
+
+        // Ambient colored outer glow (subtle when idle, blazing when pressed)
+        if (pressed || hasColor) {
+            strokePaint.strokeWidth = (if (pressed) 12f else 5.5f) * dp
+            strokePaint.color = Color.argb(if (pressed) 95 else 34, ar, ag, ab)
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, strokePaint)
         }
 
-        // Recessed socket housing
-        fillPaint.color = Color.parseColor("#060608")
+        // 1. Deep piano-black machined socket well
+        fillPaint.color = Color.parseColor("#020203")
         canvas.drawRoundRect(sock, sockR, sockR, fillPaint)
-        strokePaint.strokeWidth = 1.2f * dp
-        strokePaint.color = if (pressed) Color.argb(180, Color.red(accent), Color.green(accent), Color.blue(accent))
-                            else Color.parseColor("#2A2A32")
+        strokePaint.strokeWidth = 1.25f * dp
+        strokePaint.color = when {
+            pressed -> Color.argb(215, ar, ag, ab)
+            hasColor -> Color.argb(95, ar, ag, ab)
+            else -> Color.parseColor("#2A2D38")
+        }
         canvas.drawRoundRect(sock, sockR, sockR, strokePaint)
 
-        // Side extruded height / bottom shadow
+        // 2. Physical extruded bottom lip shadow
         if (!pressed) {
-            fillPaint.color = Color.parseColor("#0B0B0E")
-            val skirt = RectF(rect.left, rect.top + 4.8f * dp, rect.right, rect.bottom + 4.8f * dp)
+            fillPaint.color = Color.parseColor("#060608")
+            val skirt = RectF(rect.left, rect.top + 4.4f * dp, rect.right, rect.bottom + 4.4f * dp)
             canvas.drawRoundRect(skirt, cornerRadius, cornerRadius, fillPaint)
-            strokePaint.strokeWidth = 1f * dp
-            strokePaint.color = Color.parseColor("#202026")
-            canvas.drawRoundRect(skirt, cornerRadius, cornerRadius, strokePaint)
         }
 
         val inset = if (pressed) 2.2f * dp else 0f
-        val yShift = if (pressed) 2.4f * dp else -0.6f * dp
+        val yShift = if (pressed) 2.2f * dp else -0.5f * dp
         val face = RectF(rect.left + inset, rect.top + inset + yShift, rect.right - inset, rect.bottom - inset + yShift)
         val cr = (cornerRadius - inset * 0.6f).coerceAtLeast(6f * dp)
 
-        // Sculpted obsidian convex surface
-        val topCol = if (pressed) blendColor(accent, Color.WHITE, 0.42f) else Color.parseColor("#323238")
-        val midCol = if (pressed) accent else Color.parseColor("#18181D")
-        val botCol = if (pressed) blendColor(accent, Color.BLACK, 0.30f) else Color.parseColor("#0A0A0D")
-        fillPaint.shader = LinearGradient(
-            face.centerX(), face.top, face.centerX(), face.bottom,
-            intArrayOf(topCol, midCol, botCol),
-            floatArrayOf(0f, 0.52f, 1f),
-            Shader.TileMode.CLAMP
-        )
+        // 3. Jet-black glossy acrylic resin core (ultra-dark mirror finish!)
+        if (pressed) {
+            fillPaint.shader = RadialGradient(
+                face.centerX(), face.centerY() - face.height() * 0.14f,
+                maxOf(face.width(), face.height()) * 0.72f,
+                intArrayOf(
+                    blendColor(accent, Color.WHITE, 0.45f),
+                    accent,
+                    blendColor(accent, Color.BLACK, 0.36f)
+                ),
+                floatArrayOf(0f, 0.56f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            fillPaint.shader = LinearGradient(
+                face.centerX(), face.top, face.centerX(), face.bottom,
+                intArrayOf(Color.parseColor("#181A20"), Color.parseColor("#030305"), Color.parseColor("#0D0F14")),
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
         canvas.drawRoundRect(face, cr, cr, fillPaint)
         fillPaint.shader = null
 
-        // Curved acrylic top sheen
+        // 4. Subtle inner backlit color aura radiating from center behind the glyph
+        if (!pressed && hasColor) {
+            fillPaint.shader = RadialGradient(
+                face.centerX(), face.centerY(),
+                minOf(face.width(), face.height()) * 0.62f,
+                intArrayOf(Color.argb(46, ar, ag, ab), Color.argb(0, ar, ag, ab)),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(face, cr, cr, fillPaint)
+            fillPaint.shader = null
+        }
+
+        // 5. Crisp wet-glass top dome reflection (signature GameBanana Xbox shine!)
+        val glossPad = (minOf(face.width(), face.height()) * 0.08f).coerceAtLeast(3f * dp)
+        val glossRect = RectF(
+            face.left + glossPad,
+            face.top + 1.8f * dp,
+            face.right - glossPad,
+            face.top + face.height() * 0.47f
+        )
         fillPaint.shader = LinearGradient(
-            face.centerX(), face.top + 2f * dp, face.centerX(), face.top + face.height() * 0.48f,
-            Color.argb(if (pressed) 145 else 82, 255, 255, 255),
+            face.centerX(), glossRect.top, face.centerX(), glossRect.bottom,
+            Color.argb(if (pressed) 165 else 128, 255, 255, 255),
             Color.argb(0, 255, 255, 255),
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(
-            face.left + 4f * dp, face.top + 2.5f * dp, face.right - 4f * dp, face.top + face.height() * 0.46f,
-            cr * 0.85f, cr * 0.85f, fillPaint
-        )
+        canvas.drawRoundRect(glossRect, cr * 0.88f, cr * 0.88f, fillPaint)
         fillPaint.shader = null
 
-        // Subtle inner machined lip
-        val inner = RectF(face.left + 4.5f * dp, face.top + 4.5f * dp, face.right - 4.5f * dp, face.bottom - 4.5f * dp)
-        strokePaint.strokeWidth = 1f * dp
-        strokePaint.color = if (pressed) Color.argb(175, 255, 255, 255) else Color.argb(46, 255, 255, 255)
-        canvas.drawRoundRect(inner, (cr - 4f * dp).coerceAtLeast(4f * dp), (cr - 4f * dp).coerceAtLeast(4f * dp), strokePaint)
+        // 6. Sharp specular white curved highlight rim (top + bottom glass edge glint)
+        val rimRect = RectF(face.left + 2.6f * dp, face.top + 2.6f * dp, face.right - 2.6f * dp, face.bottom - 2.6f * dp)
+        val rimR = (cr - 2.6f * dp).coerceAtLeast(4f * dp)
+        strokePaint.strokeWidth = (if (pressed) 1.5f else 1.25f) * dp
+        strokePaint.shader = LinearGradient(
+            face.centerX(), face.top, face.centerX(), face.bottom,
+            intArrayOf(
+                Color.argb(if (pressed) 235 else 210, 255, 255, 255),
+                Color.argb(18, 255, 255, 255),
+                Color.argb(if (pressed) 145 else 110, 255, 255, 255)
+            ),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(rimRect, rimR, rimR, strokePaint)
+        strokePaint.shader = null
 
-        // Outer metallic bevel
-        strokePaint.strokeWidth = (if (pressed) 1.7f else 1.2f) * dp
-        strokePaint.color = if (pressed) blendColor(accent, Color.WHITE, 0.45f) else Color.parseColor("#474750")
+        // 7. Outer crisp gunmetal / glowing accent bezel
+        strokePaint.strokeWidth = (if (pressed) 1.9f else 1.3f) * dp
+        strokePaint.color = when {
+            pressed -> blendColor(accent, Color.WHITE, 0.48f)
+            hasColor -> Color.argb(145, ar, ag, ab)
+            else -> Color.parseColor("#525766")
+        }
         canvas.drawRoundRect(face, cr, cr, strokePaint)
     }
 

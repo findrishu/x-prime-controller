@@ -406,6 +406,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         flightView = FlightView(this).apply {
             visibility = View.GONE
             onStateChanged = { state -> if (currentMode == Mode.FLY) client.updateGamepadState(state) }
+            onKeyEvent = { key, down -> if (currentMode == Mode.FLY) client.sendKey(key, down) }
             onAimDrag = { dx, dy -> if (currentMode == Mode.FLY) client.sendMouseMove(dx, dy) }
             onRequestDebugDialog = { showTiltDebugDialog() }
             onTelemetryUpdated = { t -> updateLiveDebugText(t) }

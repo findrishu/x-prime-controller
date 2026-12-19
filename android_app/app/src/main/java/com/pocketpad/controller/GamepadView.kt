@@ -93,10 +93,10 @@ class GamepadView @JvmOverloads constructor(
         ButtonZone("START", "MENU", Protocol.BTN_START, Color.WHITE, isCircle = false),
         ButtonZone("L3", "L3", Protocol.BTN_LEFT_THUMB, Color.WHITE, isCircle = true),
         ButtonZone("R3", "R3", Protocol.BTN_RIGHT_THUMB, Color.WHITE, isCircle = true),
-        ButtonZone("A", "A", Protocol.BTN_A, Color.parseColor("#4ADE80"), isCircle = true, isFace = true),
-        ButtonZone("B", "B", Protocol.BTN_B, Color.parseColor("#F87171"), isCircle = true, isFace = true),
-        ButtonZone("X", "X", Protocol.BTN_X, Color.parseColor("#60A5FA"), isCircle = true, isFace = true),
-        ButtonZone("Y", "Y", Protocol.BTN_Y, Color.parseColor("#FACC15"), isCircle = true, isFace = true)
+        ButtonZone("A", "A", Protocol.BTN_A, Color.parseColor("#65E828"), isCircle = true, isFace = true),
+        ButtonZone("B", "B", Protocol.BTN_B, Color.parseColor("#FF2A2A"), isCircle = true, isFace = true),
+        ButtonZone("X", "X", Protocol.BTN_X, Color.parseColor("#1E90FF"), isCircle = true, isFace = true),
+        ButtonZone("Y", "Y", Protocol.BTN_Y, Color.parseColor("#FFD800"), isCircle = true, isFace = true)
     )
 
     private val pointerAssignments = HashMap<Int, String>()

@@ -64,6 +64,7 @@ class FlightView @JvmOverloads constructor(
     )
 
     var onStateChanged: ((Protocol.GamepadState) -> Unit)? = null
+    var onKeyEvent: ((String, Boolean) -> Unit)? = null
     var onAimDrag: ((Float, Float) -> Unit)? = null // Hold-and-drag FIRE to aim camera / crosshair
     var onRequestDebugDialog: (() -> Unit)? = null
     var onTelemetryUpdated: ((Telemetry) -> Unit)? = null
@@ -167,15 +168,18 @@ class FlightView @JvmOverloads constructor(
     )
 
     private val buttons = listOf(
-        FlightBtn("FIRE", "FIRE", "target", Protocol.BTN_A, Color.parseColor("#F87171"), isDome = true),
+        FlightBtn("FIRE", "FIRE", "target", Protocol.BTN_A, Color.parseColor("#FF2A2A"), isDome = true),
         FlightBtn("MSL", "MSL", "missile", Protocol.BTN_B, Color.parseColor("#FB923C"), isDome = true),
-        FlightBtn("GEAR", "GEAR", "gear", Protocol.BTN_LEFT_THUMB, Color.parseColor("#4ADE80"), isDome = true),
-        FlightBtn("VIEW", "CAM", "eye", Protocol.BTN_Y, Color.parseColor("#60A5FA"), isDome = true),
+        FlightBtn("GEAR", "GEAR", "gear", Protocol.BTN_LEFT_THUMB, Color.parseColor("#65E828"), isDome = true),
+        FlightBtn("VIEW", "CAM", "eye", Protocol.BTN_Y, Color.parseColor("#1E90FF"), isDome = true),
+        FlightBtn("SALUTE", "SALUTE • I", "", 0, Color.parseColor("#38BDF8"), isDome = false),
+        FlightBtn("LAUNCH", "LAUNCH • T", "", 0, Color.parseColor("#FB923C"), isDome = false),
         FlightBtn("FLAP", "FLAPS", "", Protocol.BTN_LEFT_SHOULDER, Color.WHITE, isDome = false),
         FlightBtn("BACK", "MAP", "", Protocol.BTN_BACK, Color.WHITE, isDome = false),
         FlightBtn("START", "PAUSE", "pause", Protocol.BTN_START, Color.WHITE, isDome = false)
     )
     private val pointerButtons = HashMap<Int, String>()
+    private val activeFlightKeys = HashSet<String>()
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -311,13 +315,15 @@ class FlightView @JvmOverloads constructor(
         calibrateRect.set(pfdCx - pillW - pillGap * 0.5f, pillY, pfdCx - pillGap * 0.5f, pillY + pillH)
         debugRect.set(pfdCx + pillGap * 0.5f, pillY, pfdCx + pillW + pillGap * 0.5f, pillY + pillH)
 
-        val uW = w * 0.095f
+        val uW = w * 0.088f
         val uH = h * 0.095f
-        val uGap = w * 0.012f
+        val uGap = w * 0.010f
         val rEdge = w - padX
         findBtn("START").rect.set(rEdge - uW, topY, rEdge, topY + uH)
         findBtn("BACK").rect.set(rEdge - uW * 2f - uGap, topY, rEdge - uW - uGap, topY + uH)
         findBtn("FLAP").rect.set(rEdge - uW * 3f - uGap * 2f, topY, rEdge - uW * 2f - uGap * 2f, topY + uH)
+        findBtn("LAUNCH").rect.set(rEdge - uW * 4.2f - uGap * 3f, topY, rEdge - uW * 3f - uGap * 3f, topY + uH)
+        findBtn("SALUTE").rect.set(rEdge - uW * 5.4f - uGap * 4f, topY, rEdge - uW * 4.2f - uGap * 4f, topY + uH)
 
         val btnR = (min(w * 0.068f, h * 0.132f) * sc).coerceAtMost(min(w * 0.082f, h * 0.155f))
         val clusterCx = w * 0.80f
@@ -384,8 +390,8 @@ class FlightView @JvmOverloads constructor(
                     }
                 }
             } else {
-                Ui3D.drawXboxSquare3D(canvas, b.rect, b.rect.height() * 0.28f, Color.WHITE, pressed, dp, fillPaint, strokePaint)
-                val tint = if (pressed) Color.BLACK else Color.parseColor("#D4D4D8")
+                Ui3D.drawXboxSquare3D(canvas, b.rect, b.rect.height() * 0.28f, b.accent, pressed, dp, fillPaint, strokePaint)
+                val tint = if (pressed) Color.BLACK else if (b.accent == Color.WHITE) Color.parseColor("#E4E4E7") else b.accent
                 drawIconAndText(canvas, b.rect, b.icon, b.label, tint)
             }
         }
@@ -857,9 +863,18 @@ class FlightView @JvmOverloads constructor(
 
     private fun emitState() {
         var mask = 0
+        val desiredKeys = HashSet<String>()
         for (id in pointerButtons.values) {
             mask = mask or findBtn(id).mask
+            when (id) {
+                "SALUTE" -> desiredKeys.add("i")
+                "LAUNCH" -> desiredKeys.add("t")
+            }
         }
+        for (k in desiredKeys - activeFlightKeys) onKeyEvent?.invoke(k, true)
+        for (k in activeFlightKeys - desiredKeys) onKeyEvent?.invoke(k, false)
+        activeFlightKeys.clear()
+        activeFlightKeys.addAll(desiredKeys)
         // Standard virtual joystick mapping: roll -> aileron (LX), pitch -> elevator (LY, +1 = nose UP)
         state.lx = outRoll.coerceIn(-1f, 1f)
         state.ly = outPitch.coerceIn(-1f, 1f)

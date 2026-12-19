@@ -142,14 +142,16 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         val dangerGap = w * 0.036f
 
         val sysSpecs = listOf(
-            TopSpec("esc", "PAUSE", "ESC", Color.parseColor("#F87171")),
-            TopSpec("y", "EJECT", "Y • HOLD", Color.parseColor("#EF4444")),
-            TopSpec("n", "AUTO", "N", Color.parseColor("#38BDF8")),
+            TopSpec("esc", "PAUSE", "ESC", Color.parseColor("#FF4545")),
+            TopSpec("y", "EJECT", "Y • HOLD", Color.parseColor("#FF2A2A")),
+            TopSpec("i", "SALUTE", "I", Color.parseColor("#38BDF8")),
+            TopSpec("t", "LAUNCH", "T", Color.parseColor("#FB923C")),
+            TopSpec("n", "AUTO", "N", Color.parseColor("#1E90FF")),
             TopSpec("tab", "CAM", "TAB", Color.parseColor("#60A5FA")),
-            TopSpec("o", "DAY/NT", "O", Color.parseColor("#D4D4D8")),
-            TopSpec("r", "RESET", "R", Color.parseColor("#F59E0B"))
+            TopSpec("o", "DAY/NT", "O", Color.parseColor("#E2E8F0")),
+            TopSpec("r", "RESET", "R", Color.parseColor("#FFD800"))
         )
-        val sysW = (w - pad * 2f - topGap * 3f - dangerGap * 2f) / sysSpecs.size
+        val sysW = (w - pad * 2f - topGap * 5f - dangerGap * 2f) / sysSpecs.size
         var curTopX = pad
         sysSpecs.forEachIndexed { idx, spec ->
             val id = if (spec.key == "y") "r2_y" else "top_${spec.key}"
@@ -160,7 +162,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     rect = RectF(curTopX, topY, curTopX + sysW, topY + topH)
                 )
             )
-            curTopX += sysW + if (idx == 1 || idx == 4) dangerGap else topGap
+            curTopX += sysW + if (idx == 1 || idx == sysSpecs.size - 2) dangerGap else topGap
         }
 
         // Playing region below the single system row
