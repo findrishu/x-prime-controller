@@ -1,7 +1,5 @@
 <div align="center">
-  <img src="website/logos/icon_split.jpg" alt="X-PRIME Split X Icon" width="96" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="website/logos/icon_dome.jpg" alt="X-PRIME Glass Dome Icon" width="96" />
+  <img src="website/logos/icon_split.jpg" alt="X-PRIME Logo" width="112" />
 
   <h1>X-PRIME</h1>
   <p><strong>OLED Black 3D Multi-Player PC Game Controller for Android</strong></p>

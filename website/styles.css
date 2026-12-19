@@ -764,7 +764,16 @@ body {
   transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
 }
 
-/* Dual 3D Switchable Icon Showcase */
+/* Dual / Solo 3D Icon Showcase */
+.icon-solo {
+  display: flex;
+  justify-content: center;
+  perspective: 1200px;
+}
+.icon-solo .icon-3d-card {
+  width: min(360px, 100%);
+  cursor: default;
+}
 .icon-duo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 340px));
