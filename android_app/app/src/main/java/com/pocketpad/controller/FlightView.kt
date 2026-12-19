@@ -66,8 +66,11 @@ class FlightView @JvmOverloads constructor(
     var onStateChanged: ((Protocol.GamepadState) -> Unit)? = null
     var onKeyEvent: ((String, Boolean) -> Unit)? = null
     var onAimDrag: ((Float, Float) -> Unit)? = null // Hold-and-drag FIRE to aim camera / crosshair
+    var onThrottleScroll: ((Float) -> Unit)? = null // War Thunder Mouse-Wheel Throttle axis (never triggers RT guns!)
     var onRequestDebugDialog: (() -> Unit)? = null
     var onTelemetryUpdated: ((Telemetry) -> Unit)? = null
+    var wtMode: Boolean = true // true = War Thunder Xbox map (RT=FIRE, Wheel=Throttle), false = Viper/SIM (RT=Throttle)
+    var onWtModeChanged: ((Boolean) -> Unit)? = null
 
     private var firePointerId = MotionEvent.INVALID_POINTER_ID
     private var fireLastX = 0f
@@ -135,6 +138,7 @@ class FlightView @JvmOverloads constructor(
     val currentTelemetry: Telemetry get() = telemetry
 
     private var throttle = 0f
+    private var lastThrottleSent = 0f
     private var lastThrottleDetent = 0
 
     private val state = Protocol.GamepadState()
@@ -149,6 +153,7 @@ class FlightView @JvmOverloads constructor(
 
     private val calibrateRect = RectF()
     private val debugRect = RectF()
+    private val wtModeRect = RectF()
     private var pfdCx = 0f
     private var pfdCy = 0f
     private var pfdR = 0f
@@ -304,26 +309,29 @@ class FlightView @JvmOverloads constructor(
         airbrakeRect.set(padX, h - padX * 0.65f - brakeH, padX + thrW, h - padX * 0.65f)
         throttleTrack.set(padX, maxThrottleRect.bottom + gap, padX + thrW, airbrakeRect.top - gap)
 
-        pfdCx = w * 0.44f
-        pfdCy = h * 0.42f
-        pfdR = (min(w * 0.17f, h * 0.275f) * sc).coerceAtMost(min(w * 0.195f, h * 0.305f))
+        pfdCx = w * 0.42f
+        pfdCy = h * 0.48f
+        pfdR = (min(w * 0.155f, h * 0.252f) * sc).coerceAtMost(min(w * 0.175f, h * 0.270f))
 
-        val pillW = w * 0.13f
+        val pillW = w * 0.115f
         val pillH = h * 0.102f
         val pillY = h - padX * 0.65f - pillH
-        val pillGap = w * 0.015f
-        calibrateRect.set(pfdCx - pillW - pillGap * 0.5f, pillY, pfdCx - pillGap * 0.5f, pillY + pillH)
-        debugRect.set(pfdCx + pillGap * 0.5f, pillY, pfdCx + pillW + pillGap * 0.5f, pillY + pillH)
+        val pillGap = w * 0.012f
+        val totalPillsW = pillW * 3f + pillGap * 2f
+        val px0 = pfdCx - totalPillsW * 0.5f
+        wtModeRect.set(px0, pillY, px0 + pillW, pillY + pillH)
+        calibrateRect.set(px0 + pillW + pillGap, pillY, px0 + pillW * 2f + pillGap, pillY + pillH)
+        debugRect.set(px0 + (pillW + pillGap) * 2f, pillY, px0 + totalPillsW, pillY + pillH)
 
-        val uW = w * 0.088f
-        val uH = h * 0.095f
-        val uGap = w * 0.010f
+        val uW = w * 0.080f
+        val uH = h * 0.092f
+        val uGap = w * 0.008f
         val rEdge = w - padX
         findBtn("START").rect.set(rEdge - uW, topY, rEdge, topY + uH)
         findBtn("BACK").rect.set(rEdge - uW * 2f - uGap, topY, rEdge - uW - uGap, topY + uH)
         findBtn("FLAP").rect.set(rEdge - uW * 3f - uGap * 2f, topY, rEdge - uW * 2f - uGap * 2f, topY + uH)
-        findBtn("LAUNCH").rect.set(rEdge - uW * 4.2f - uGap * 3f, topY, rEdge - uW * 3f - uGap * 3f, topY + uH)
-        findBtn("SALUTE").rect.set(rEdge - uW * 5.4f - uGap * 4f, topY, rEdge - uW * 4.2f - uGap * 4f, topY + uH)
+        findBtn("LAUNCH").rect.set(rEdge - uW * 4.0f - uGap * 3f, topY, rEdge - uW * 3f - uGap * 3f, topY + uH)
+        findBtn("SALUTE").rect.set(rEdge - uW * 5.15f - uGap * 4f, topY, rEdge - uW * 4.0f - uGap * 4f, topY + uH)
 
         val btnR = (min(w * 0.068f, h * 0.132f) * sc).coerceAtMost(min(w * 0.082f, h * 0.155f))
         val clusterCx = w * 0.80f
@@ -350,6 +358,10 @@ class FlightView @JvmOverloads constructor(
         drawSensorBadges(canvas)
         drawCompactTelemetry(canvas)
 
+        val wtCol = if (wtMode) Color.parseColor("#92E000") else Color.parseColor("#94A3B8")
+        Ui3D.drawXboxSquare3D(canvas, wtModeRect, wtModeRect.height() * 0.28f, wtCol, wtMode, dp, fillPaint, strokePaint)
+        drawIconAndText(canvas, wtModeRect, "plane", if (wtMode) "WT MODE" else "VIPER", if (wtMode) Color.BLACK else wtCol)
+
         Ui3D.drawXboxSquare3D(canvas, calibrateRect, calibrateRect.height() * 0.28f, Color.WHITE, false, dp, fillPaint, strokePaint)
         drawIconAndText(canvas, calibrateRect, "reset", "CALIBRATE", Color.WHITE)
 
@@ -370,7 +382,8 @@ class FlightView @JvmOverloads constructor(
                 textPaint.textSize = b.radius * 0.27f
                 textPaint.letterSpacing = 0.08f
                 textPaint.color = if (pressed) Color.BLACK else Color.WHITE
-                canvas.drawText(b.label, b.cx, b.cy + b.radius * 0.52f, textPaint)
+                val lblText = if (wtMode && b.id == "MSL") "BOMB" else b.label
+                canvas.drawText(lblText, b.cx, b.cy + b.radius * 0.52f, textPaint)
                 textPaint.letterSpacing = 0f
 
                 // Hold-and-drag aim halo feedback around FIRE button
@@ -392,7 +405,13 @@ class FlightView @JvmOverloads constructor(
             } else {
                 Ui3D.drawXboxSquare3D(canvas, b.rect, b.rect.height() * 0.28f, b.accent, pressed, dp, fillPaint, strokePaint)
                 val tint = if (pressed) Color.BLACK else if (b.accent == Color.WHITE) Color.parseColor("#E4E4E7") else b.accent
-                drawIconAndText(canvas, b.rect, b.icon, b.label, tint)
+                val pillLbl = when {
+                    wtMode && b.id == "FLAP" -> "ROCKET"
+                    wtMode && b.id == "SALUTE" -> "ZOOM • X"
+                    wtMode && b.id == "LAUNCH" -> "RLOAD"
+                    else -> b.label
+                }
+                drawIconAndText(canvas, b.rect, b.icon, pillLbl, tint)
             }
         }
     }
@@ -589,8 +608,13 @@ class FlightView @JvmOverloads constructor(
                 val y = event.getY(idx)
                 when {
                     maxThrottleRect.contains(x, y) -> {
+                        val delta = 1.0f - throttle
                         throttle = 1.0f
                         lastThrottleDetent = 10
+                        if (wtMode && delta > 0.01f) {
+                            lastThrottleSent = 1.0f
+                            onThrottleScroll?.invoke(delta * 18f)
+                        }
                         Haptics.heavy(context, hapticsEnabled)
                     }
                     throttleTrack.contains(x, y) -> {
@@ -602,6 +626,15 @@ class FlightView @JvmOverloads constructor(
                         airbrakePointerId = pid
                         airbrakeActive = true
                         Haptics.click(context, hapticsEnabled)
+                    }
+                    wtModeRect.contains(x, y) -> {
+                        wtMode = !wtMode
+                        lastThrottleSent = throttle
+                        onWtModeChanged?.invoke(wtMode)
+                        Haptics.doublePulse(context, hapticsEnabled)
+                        emitState()
+                        invalidate()
+                        return true
                     }
                     calibrateRect.contains(x, y) -> {
                         calibrateZero()
@@ -683,6 +716,13 @@ class FlightView @JvmOverloads constructor(
     private fun updateThrottle(y: Float) {
         val raw = ((throttleTrack.bottom - y) / throttleTrack.height().coerceAtLeast(1f)).coerceIn(0f, 1f)
         throttle = if (raw < 0.04f) 0f else if (raw > 0.96f) 1f else raw
+        if (wtMode) {
+            val delta = throttle - lastThrottleSent
+            if (abs(delta) >= 0.015f) {
+                lastThrottleSent = throttle
+                onThrottleScroll?.invoke(delta * 18f)
+            }
+        }
         val detent = (throttle * 10f).toInt()
         if (detent != lastThrottleDetent) {
             lastThrottleDetent = detent
@@ -864,13 +904,33 @@ class FlightView @JvmOverloads constructor(
     private fun emitState() {
         var mask = 0
         val desiredKeys = HashSet<String>()
+        var wtFirePressed = false
         for (id in pointerButtons.values) {
-            mask = mask or findBtn(id).mask
-            when (id) {
-                "SALUTE" -> desiredKeys.add("i")
-                "LAUNCH" -> desiredKeys.add("t")
+            if (wtMode) {
+                // Exact War Thunder Xbox One Controller mapping:
+                // RT = Guns (NOT Throttle!), RB = Bomb, LB = Rocket, D-Pad Up = Gear,
+                // Y = View, B = Map, X = Zoom, R3 = Reload, Menu = Pause
+                when (id) {
+                    "FIRE" -> wtFirePressed = true
+                    "MSL" -> mask = mask or Protocol.BTN_RIGHT_SHOULDER
+                    "FLAP" -> mask = mask or Protocol.BTN_LEFT_SHOULDER
+                    "GEAR" -> mask = mask or Protocol.BTN_DPAD_UP
+                    "VIEW" -> mask = mask or Protocol.BTN_Y
+                    "BACK" -> mask = mask or Protocol.BTN_B
+                    "SALUTE" -> mask = mask or Protocol.BTN_X
+                    "LAUNCH" -> mask = mask or Protocol.BTN_RIGHT_THUMB
+                    "START" -> mask = mask or Protocol.BTN_START
+                    else -> mask = mask or findBtn(id).mask
+                }
+            } else {
+                mask = mask or findBtn(id).mask
+                when (id) {
+                    "SALUTE" -> desiredKeys.add("i")
+                    "LAUNCH" -> desiredKeys.add("t")
+                }
             }
         }
+        if (wtMode && airbrakeActive) desiredKeys.add("s")
         for (k in desiredKeys - activeFlightKeys) onKeyEvent?.invoke(k, true)
         for (k in activeFlightKeys - desiredKeys) onKeyEvent?.invoke(k, false)
         activeFlightKeys.clear()
@@ -886,8 +946,14 @@ class FlightView @JvmOverloads constructor(
             state.rx = 0f
             state.ry = 0f
         }
-        state.lt = if (airbrakeActive) 1f else 0f
-        state.rt = throttle
+        if (wtMode) {
+            // In War Thunder: RT ONLY fires guns when pressing FIRE — Throttle uses Mouse Wheel!
+            state.lt = 0f
+            state.rt = if (wtFirePressed) 1f else 0f
+        } else {
+            state.lt = if (airbrakeActive) 1f else 0f
+            state.rt = throttle
+        }
         state.btns = mask
         onStateChanged?.invoke(state.copy())
     }

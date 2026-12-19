@@ -471,9 +471,19 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         }
         flightView = FlightView(this).apply {
             visibility = View.GONE
+            wtMode = prefs.getBoolean("fly_wt_mode", true)
+            onWtModeChanged = { enabled ->
+                prefs.edit().putBoolean("fly_wt_mode", enabled).apply()
+                Toast.makeText(
+                    this@MainActivity,
+                    if (enabled) "FLY: War Thunder (RT=FIRE, Wheel=Throttle)" else "FLY: Viper / Sim (RT=Throttle)",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
             onStateChanged = { state -> if (currentMode == Mode.FLY) client.updateGamepadState(state) }
             onKeyEvent = { key, down -> if (currentMode == Mode.FLY) client.sendKey(key, down) }
             onAimDrag = { dx, dy -> if (currentMode == Mode.FLY) client.sendMouseMove(dx, dy) }
+            onThrottleScroll = { dy -> if (currentMode == Mode.FLY) client.sendMouseScroll(dy) }
             onRequestDebugDialog = { showTiltDebugDialog() }
             onTelemetryUpdated = { t -> updateLiveDebugText(t) }
         }
