@@ -31,7 +31,7 @@ object KbmProfiles {
 
     val PROFILES = listOf(
         ProfileMeta("jet", "JET/SIM", "Jet / Flight Sim", "Original Viper-style layout (T/G throttle, Space gun, F/U/Z/X)"),
-        ProfileMeta("wt_air", "WT AIR", "War Thunder — Air", "Mouse-Aim jets/props (LMB cannon, RMB zoom, Space bomb, R rocket, F flaps, G gear, H airbrake, Shift WEP)"),
+        ProfileMeta("wt_air", "WT AIR", "War Thunder — Air", "Simplified/Relative (W/S throttle+WEP, A/D roll, Q/E yaw, PgDn/PgUp pitch, Alt+H hover, LMB+1 fire, Gyro camera)"),
         ProfileMeta("wt_tank", "WT TANK", "War Thunder — Ground", "Tanks & SPAA (LMB cannon, Space MG, Shift sniper zoom, B binoc, G smoke, F repair, 5 arty, 6 exting)"),
         ProfileMeta("custom", "CUSTOM", "Custom Profile", "Start from any layout and remap any button to match your game")
     )
@@ -40,26 +40,30 @@ object KbmProfiles {
         "wt_air" to mapOf(
             "top_esc" to KeyOverride("PAUSE", "ESC", listOf("esc")),
             "r2_y" to KeyOverride("BAIL", "J•HOLD", listOf("j")),
-            "top_i" to KeyOverride("SMOKE", "L", listOf("l")),
-            "top_t" to KeyOverride("WEP", "SHIFT", listOf("shift")),
+            "top_i" to KeyOverride("HOVER", "ALT+H", listOf("alt", "h")),
+            "top_t" to KeyOverride("SMOKE", "L", listOf("l")),
             "top_n" to KeyOverride("MAP", "M", listOf("m")),
             "top_tab" to KeyOverride("VIEW", "V", listOf("v")),
             "top_o" to KeyOverride("SCORE", "TAB", listOf("tab")),
             "top_r" to KeyOverride("RLOAD", "R", listOf("r")),
-            "boost" to KeyOverride("WEP", "SHIFT", listOf("shift")),
-            "top_g" to KeyOverride("AIRBK", "H", listOf("h")),
-            "brake" to KeyOverride("BRAKE", "B", listOf("b")),
-            "top_b" to KeyOverride("BRK", "B", listOf("b")),
+            "boost" to KeyOverride("WEP", "W", listOf("w")),
+            "top_g" to KeyOverride("THR −", "S", listOf("s")),
+            "brake" to KeyOverride("PIT ▲", "PGDN", listOf("pgdn")),
+            "top_b" to KeyOverride("PIT ▼", "PGUP", listOf("pgup")),
             "top_l" to KeyOverride("GEAR", "G", listOf("g")),
-            "top_q" to KeyOverride("RUD L", "Q", listOf("q")),
-            "top_e" to KeyOverride("RUD R", "E", listOf("e")),
+            "top_q" to KeyOverride("YAW L", "Q", listOf("q")),
+            "top_e" to KeyOverride("YAW R", "E", listOf("e")),
+            "w" to KeyOverride("W", "THR +", listOf("w")),
+            "s" to KeyOverride("S", "THR −", listOf("s")),
+            "a" to KeyOverride("A", "ROLL L", listOf("a")),
+            "d" to KeyOverride("D", "ROLL R", listOf("d")),
             "r2_u" to KeyOverride("ROCKET", "R", listOf("r")),
             "r2_k" to KeyOverride("FLAPS", "F", listOf("f")),
             "r2_j" to KeyOverride("LOOK", "C", listOf("c")),
             "msl" to KeyOverride("BOMB", "SPACE", listOf("space")),
             "flare" to KeyOverride("TGT", "X", listOf("x")),
-            "zlock" to KeyOverride("ZOOM", "RMB", listOf("right"), kind = "mouse"),
-            "fire" to KeyOverride("FIRE", "LMB", listOf("left"), kind = "mouse")
+            "zlock" to KeyOverride("ZOOM", "RMB", listOf("rmb"), kind = "mouse"),
+            "fire" to KeyOverride("FIRE", "LMB•1", listOf("lmb", "1"), kind = "combo")
         ),
         "wt_tank" to mapOf(
             "top_esc" to KeyOverride("PAUSE", "ESC", listOf("esc")),
@@ -174,26 +178,43 @@ object KbmProfiles {
             .apply()
     }
 
-    /** Parse user text like "lmb", "rmb", "space", "ctrl, space" into clean keys + kind. */
+    fun isGyroDefaultFor(profileId: String): Boolean =
+        profileId == "wt_air" || profileId == "wt_tank"
+
+    fun isMouseToken(token: String): Boolean =
+        token in setOf("lmb", "rmb", "mmb", "left", "right", "middle", "mouse1", "mouse2", "mouse3", "m1", "m2", "m3")
+
+    fun normalizeMouseToken(token: String): String = when (token.lowercase()) {
+        "lmb", "left", "mouse1", "m1" -> "left"
+        "rmb", "right", "mouse2", "m2" -> "right"
+        "mmb", "middle", "mouse3", "m3" -> "middle"
+        else -> token.lowercase()
+    }
+
+    /** Parse user text like "lmb", "rmb", "lmb, 1", "alt, h", "pgdn" into clean kind + tokens. */
     fun parseBindingInput(raw: String): Pair<String, List<String>> {
         val parts = raw.split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return "key" to emptyList()
-        val first = parts[0]
-        return when (first) {
-            "lmb", "left", "mouse1", "m1" -> "mouse" to listOf("left")
-            "rmb", "right", "mouse2", "m2" -> "mouse" to listOf("right")
-            "mmb", "middle", "mouse3", "m3" -> "mouse" to listOf("middle")
-            else -> {
-                val normalized = parts.map {
-                    when (it) {
-                        "escape" -> "esc"
-                        "control" -> "ctrl"
-                        "return" -> "enter"
-                        else -> it
-                    }
-                }
-                "key" to normalized
+        val normalized = parts.map {
+            when (it) {
+                "escape" -> "esc"
+                "control" -> "ctrl"
+                "return" -> "enter"
+                "pageup", "page up" -> "pgup"
+                "pagedown", "page down" -> "pgdn"
+                "mouse1", "m1" -> "lmb"
+                "mouse2", "m2" -> "rmb"
+                "mouse3", "m3" -> "mmb"
+                else -> it
             }
         }
+        val hasMouse = normalized.any { isMouseToken(it) }
+        val hasKey = normalized.any { !isMouseToken(it) }
+        val kind = when {
+            hasMouse && hasKey -> "combo"
+            hasMouse -> "mouse"
+            else -> "key"
+        }
+        return kind to normalized
     }
 }

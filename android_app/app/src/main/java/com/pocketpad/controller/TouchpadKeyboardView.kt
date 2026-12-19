@@ -7,12 +7,19 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.View
+import android.view.WindowManager
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Pure-black OLED 3D BGMI-style ergonomic Keyboard + Look-Around Trackpad.
@@ -28,7 +35,7 @@ import kotlin.math.min
 class TouchpadKeyboardView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), SensorEventListener {
 
     interface ActionListener {
         fun onMouseMove(dx: Float, dy: Float)
@@ -46,29 +53,117 @@ class TouchpadKeyboardView @JvmOverloads constructor(
     var controlScale: Float = 1.0f
     var swapSides: Boolean = false // false = W/S Left & A/D Right (BGMI style); true = swapped
     var activeProfileId: String = KbmProfiles.getActiveProfileId(context)
+    var gyroCameraEnabled: Boolean = KbmProfiles.isGyroDefaultFor(activeProfileId)
+    var gyroCameraSensitivity: Float = 1.35f
+
+    private val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val gyroSensor = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+    private val gravitySensor = sm.getDefaultSensor(Sensor.TYPE_GRAVITY)
+        ?: sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private var sensorsActive = false
+    private var gravX = 0f
+    private var gravY = 0f
+    private var gravZ = 9.81f
+    private var lastGyroNs = 0L
+    private var smoothYaw = 0f
+    private var smoothPitch = 0f
+    private var activeMouseCounts = HashMap<String, Int>()
+
+    fun startSensors() {
+        if (sensorsActive || !gyroCameraEnabled || gyroSensor == null) return
+        sensorsActive = true
+        lastGyroNs = 0L
+        smoothYaw = 0f
+        smoothPitch = 0f
+        sm.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_GAME)
+        if (gravitySensor != null) {
+            sm.registerListener(this, gravitySensor, SensorManager.SENSOR_DELAY_GAME)
+        }
+    }
+
+    fun stopSensors() {
+        if (!sensorsActive) return
+        sensorsActive = false
+        sm.unregisterListener(this)
+        lastGyroNs = 0L
+        smoothYaw = 0f
+        smoothPitch = 0f
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+    override fun onSensorChanged(event: SensorEvent) {
+        if (!gyroCameraEnabled || visibility != VISIBLE) return
+        when (event.sensor.type) {
+            Sensor.TYPE_GRAVITY -> {
+                gravX = event.values[0]
+                gravY = event.values[1]
+                gravZ = event.values[2]
+            }
+            Sensor.TYPE_ACCELEROMETER -> {
+                gravX = gravX * 0.85f + event.values[0] * 0.15f
+                gravY = gravY * 0.85f + event.values[1] * 0.15f
+                gravZ = gravZ * 0.85f + event.values[2] * 0.15f
+            }
+            Sensor.TYPE_GYROSCOPE -> {
+                if (lastGyroNs == 0L) {
+                    lastGyroNs = event.timestamp
+                    return
+                }
+                val dt = ((event.timestamp - lastGyroNs) * 1e-9f).coerceIn(0.001f, 0.05f)
+                lastGyroNs = event.timestamp
+
+                val wx = event.values[0]
+                val wy = event.values[1]
+                val wz = event.values[2]
+
+                val gLen = sqrt(gravX * gravX + gravY * gravY + gravZ * gravZ).coerceAtLeast(1f)
+                val ux = gravX / gLen
+                val uy = gravY / gLen
+                val uz = gravZ / gLen
+
+                // World-UP yaw rate works at ANY hold angle (flat, 45°, or upright)
+                val yawRate = wx * ux + wy * uy + wz * uz
+
+                // Screen-right pitch rate respects landscape orientation (ROTATION_90 vs ROTATION_270)
+                @Suppress("DEPRECATION")
+                val rot = (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
+                val pitchRate = if (rot == Surface.ROTATION_270) -wy else wy
+
+                val dz = 0.022f
+                val yClean = if (abs(yawRate) < dz) 0f else yawRate
+                val pClean = if (abs(pitchRate) < dz) 0f else pitchRate
+
+                val alpha = 0.42f
+                smoothYaw = smoothYaw * (1f - alpha) + yClean * alpha
+                smoothPitch = smoothPitch * (1f - alpha) + pClean * alpha
+
+                if (smoothYaw != 0f || smoothPitch != 0f) {
+                    val gain = 520f * gyroCameraSensitivity.coerceIn(0.4f, 3.0f) * dt
+                    val dx = -smoothYaw * gain
+                    val dy = smoothPitch * gain
+                    if (hypot(dx, dy) > 0.15f) {
+                        actionListener?.onMouseMove(dx, dy)
+                    }
+                }
+            }
+        }
+    }
 
     fun reloadProfile() {
         resetAllTouches()
         activeProfileId = KbmProfiles.getActiveProfileId(context)
+        gyroCameraEnabled = KbmProfiles.isGyroDefaultFor(activeProfileId)
+        if (gyroCameraEnabled && visibility == VISIBLE) startSensors() else stopSensors()
         refreshLayout()
     }
 
     fun getRemappableButtons(): List<Triple<String, String, String>> {
         return controls
-            .filter { it.kind == "key" || it.kind == "mouse" }
+            .filter { it.kind == "key" || it.kind == "mouse" || it.kind == "combo" }
             .filter { it.id != "mb_left" && it.id != "mb_right" && it.id != "enter_ok" }
             .map {
-                val bindText = if (it.kind == "mouse") {
-                    when (it.keys.firstOrNull()) {
-                        "left" -> "lmb"
-                        "right" -> "rmb"
-                        "middle" -> "mmb"
-                        else -> it.keys.joinToString(", ")
-                    }
-                } else {
-                    it.keys.joinToString(", ")
-                }
-                Triple(it.id, it.label, bindText)
+                Triple(it.id, it.label, it.keys.joinToString(", "))
             }
     }
 
@@ -461,16 +556,33 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     kind = "mouse", isDome = false, rect = RectF(trackpadRect.right - uW, uY1, trackpadRect.right, bodyBottom)
                 )
             )
-            // Compact Game-Profile switcher pill at top-center of trackpad
+            // Compact Game-Profile + Gyro Camera toggle pills at top-center of trackpad
             val pMeta = KbmProfiles.getProfileMeta(activeProfileId)
-            val pW = (trackpadRect.width() * 0.62f).coerceIn(dp * 104f, dp * 168f)
+            val gap = dp * 6f
+            val avail = (trackpadRect.width() - dp * 16f).coerceAtLeast(dp * 120f)
+            val pW = (avail * 0.56f).coerceIn(dp * 84f, dp * 138f)
+            val gW = (avail * 0.40f).coerceIn(dp * 66f, dp * 102f)
+            val totalW = pW + gap + gW
+            val startX = trackpadRect.centerX() - totalW * 0.5f
             val pH = dp * 24f
             val pTop = trackpadRect.top + dp * 8f
             controls.add(
                 PadControl(
                     id = "kbm_profile", label = "${pMeta.shortName} ▾", sub = "", keys = emptyList(),
                     kind = "profile", isDome = false, accent = Color.parseColor("#76B900"),
-                    rect = RectF(trackpadRect.centerX() - pW * 0.5f, pTop, trackpadRect.centerX() + pW * 0.5f, pTop + pH)
+                    rect = RectF(startX, pTop, startX + pW, pTop + pH)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "kbm_gyro",
+                    label = if (gyroCameraEnabled) "GYRO ON" else "GYRO OFF",
+                    sub = "",
+                    keys = emptyList(),
+                    kind = "gyro_toggle",
+                    isDome = false,
+                    accent = if (gyroCameraEnabled) Color.parseColor("#92E000") else Color.parseColor("#94A3B8"),
+                    rect = RectF(startX + pW + gap, pTop, startX + totalW, pTop + pH)
                 )
             )
         } else {
@@ -480,7 +592,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         // Apply active game profile & user custom key overrides
         for (i in controls.indices) {
             val c = controls[i]
-            if (c.kind != "key" && c.kind != "mouse") continue
+            if (c.kind != "key" && c.kind != "mouse" && c.kind != "combo") continue
             val ov = KbmProfiles.getEffectiveOverride(context, activeProfileId, c.id) ?: continue
             controls[i] = c.copy(
                 label = if (ov.label.isNotEmpty()) ov.label else c.label,
@@ -570,9 +682,11 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 val isEsc = c.id == "top_esc"
                 val isEject = c.id == "r2_y"
                 val isBoostLock = c.id == "boost_lock"
+                val isGyroToggle = c.id == "kbm_gyro"
                 val visuallyPressed = when {
                     isEject -> ejectArmed
                     isBoostLock -> boostLocked
+                    isGyroToggle -> gyroCameraEnabled
                     else -> pressed
                 }
                 val labelText = if (isBoostLock && boostLocked) "LOCKED" else c.label
@@ -708,15 +822,31 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         }
     }
 
+    private fun emitMouseCounted(rawBtn: String, down: Boolean) {
+        val m = KbmProfiles.normalizeMouseToken(rawBtn)
+        val prev = activeMouseCounts[m] ?: 0
+        if (down) {
+            activeMouseCounts[m] = prev + 1
+            if (prev == 0) actionListener?.onMouseButton(m, true)
+        } else {
+            val next = (prev - 1).coerceAtLeast(0)
+            if (next == 0) {
+                activeMouseCounts.remove(m)
+                if (prev > 0) actionListener?.onMouseButton(m, false)
+            } else {
+                activeMouseCounts[m] = next
+            }
+        }
+    }
+
     private fun setBoostLock(locked: Boolean) {
         if (boostLocked == locked) return
         boostLocked = locked
         val b = controls.firstOrNull { it.id == "boost" }
         val keys = b?.keys?.ifEmpty { listOf("t", "shift") } ?: listOf("t", "shift")
-        if (b?.kind == "mouse") {
-            for (m in keys) actionListener?.onMouseButton(m, locked)
-        } else {
-            for (k in keys) emitKeyCounted(k, locked)
+        for (tok in keys) {
+            if (b?.kind == "mouse" || KbmProfiles.isMouseToken(tok)) emitMouseCounted(tok, locked)
+            else emitKeyCounted(tok, locked)
         }
         Haptics.doublePulse(context, hapticsEnabled)
     }
@@ -724,9 +854,19 @@ class TouchpadKeyboardView @JvmOverloads constructor(
     private fun emitControl(c: PadControl, down: Boolean) {
         when (c.kind) {
             "key" -> for (k in c.keys) emitKeyCounted(k, down)
-            "mouse" -> for (m in c.keys) actionListener?.onMouseButton(m, down)
+            "mouse" -> for (m in c.keys) emitMouseCounted(m, down)
+            "combo" -> for (tok in c.keys) {
+                if (KbmProfiles.isMouseToken(tok)) emitMouseCounted(tok, down)
+                else emitKeyCounted(tok, down)
+            }
             "type" -> if (down) actionListener?.onRequestTypeText()
             "profile" -> if (down) onRequestProfileDialog?.invoke()
+            "gyro_toggle" -> if (down) {
+                gyroCameraEnabled = !gyroCameraEnabled
+                if (gyroCameraEnabled && visibility == VISIBLE) startSensors() else stopSensors()
+                Haptics.doublePulse(context, hapticsEnabled)
+                refreshLayout()
+            }
             "boost_lock" -> if (down) setBoostLock(!boostLocked)
         }
     }
@@ -947,13 +1087,18 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         fireOffsetX = 0f
         fireOffsetY = 0f
         for (c in pointerControls.values) {
-            if (c.kind != "key") emitControl(c, false)
+            if (c.kind == "profile" || c.kind == "gyro_toggle" || c.kind == "type" || c.kind == "boost_lock") continue
+            emitControl(c, false)
         }
         pointerControls.clear()
         for (k in activeKeyCounts.keys.toList()) {
             actionListener?.onKey(k, false)
         }
         activeKeyCounts.clear()
+        for (m in activeMouseCounts.keys.toList()) {
+            actionListener?.onMouseButton(m, false)
+        }
+        activeMouseCounts.clear()
         invalidate()
     }
 }

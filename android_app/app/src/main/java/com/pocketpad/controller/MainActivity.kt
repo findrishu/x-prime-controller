@@ -158,6 +158,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         when (currentMode) {
             Mode.RACING -> racingView.startSensors()
             Mode.FLY -> flightView.startSensors()
+            Mode.KBM -> kbmView.startSensors()
             else -> Unit
         }
     }
@@ -166,6 +167,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         super.onPause()
         racingView.stopSensors()
         flightView.stopSensors()
+        kbmView.stopSensors()
         gamepadView.resetAllTouches()
         fighterView.resetAllTouches()
         racingView.resetAllTouches()
@@ -305,6 +307,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
 
         kbmView.hapticsEnabled = hapticsEnabled
         kbmView.mouseSensitivity = mouseSensitivity
+        kbmView.gyroCameraSensitivity = gyroSensitivity
         kbmView.iconScale = iconScale
         kbmView.controlScale = controlScale
         kbmView.swapSides = kbmSwapSides
@@ -561,6 +564,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         pspView.resetAllTouches()
         racingView.stopSensors()
         flightView.stopSensors()
+        kbmView.stopSensors()
         client.updateGamepadState(Protocol.GamepadState())
 
         currentMode = mode
@@ -575,6 +579,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         when (mode) {
             Mode.RACING -> racingView.startSensors()
             Mode.FLY -> flightView.startSensors()
+            Mode.KBM -> kbmView.startSensors()
             else -> Unit
         }
 
