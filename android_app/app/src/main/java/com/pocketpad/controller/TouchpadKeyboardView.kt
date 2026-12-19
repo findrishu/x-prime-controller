@@ -1,0 +1,893 @@
+package com.pocketpad.controller
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
+
+/**
+ * Pure-black OLED 3D BGMI-style ergonomic Keyboard + Look-Around Trackpad.
+ *
+ * Default layout (matches classic mobile driving / flight controls):
+ * - LEFT thumb:  Vertical ▲ W / ▼ S 3D domes, plus BOOST (T) & BRAKE (V+B) on the outer left edge
+ * - RIGHT thumb: Horizontal ◀ A / ▶ D 3D domes, plus FIRE (Space), MSL (F), FLARE (X) around them
+ * - TOP strip:   Compact system / flight / utility pills (G/THR-, Q, E, GEAR L, LOCK Z, CAM Tab, RST R, ESC)
+ * - CENTER:      Multi-touch look-around glass trackpad (1-finger move/tap = left click, 2-finger scroll) + TYPE
+ *
+ * Supports multi-touch and smooth thumb sliding between W/S and between A/D.
+ */
+class TouchpadKeyboardView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : View(context, attrs) {
+
+    interface ActionListener {
+        fun onMouseMove(dx: Float, dy: Float)
+        fun onMouseButton(btn: String, down: Boolean)
+        fun onMouseScroll(dy: Float)
+        fun onKey(key: String, down: Boolean)
+        fun onRequestTypeText()
+    }
+
+    var actionListener: ActionListener? = null
+    var hapticsEnabled: Boolean = true
+    var mouseSensitivity: Float = 1.6f
+    var iconScale: Float = 1.0f
+    var controlScale: Float = 1.0f
+    var swapSides: Boolean = false // false = W/S Left & A/D Right (BGMI style); true = swapped
+
+    private val trackpadRect = RectF()
+
+    private data class PadControl(
+        val id: String,
+        val label: String,
+        val sub: String,
+        val keys: List<String>,  // Supports simultaneous combos (e.g. V + B for airbrake+brake)
+        val kind: String,        // "key" | "mouse" | "type"
+        val isDome: Boolean,
+        val arrowDir: String = "", // "UP" | "DN" | "L" | "R"
+        val icon: String = "",
+        val accent: Int = Color.WHITE,
+        val isSlideGroup: String = "", // "WS" | "AD"
+        val rect: RectF = RectF(),
+        var cx: Float = 0f,
+        var cy: Float = 0f,
+        var radius: Float = 0f
+    )
+
+    private val controls = ArrayList<PadControl>()
+    private val pointerControls = HashMap<Int, PadControl>()
+    private val activeKeyCounts = HashMap<String, Int>()
+
+    private val trackpadPointers = LinkedHashMap<Int, Pair<Float, Float>>()
+    private var trackpadDownTime = 0L
+    private var trackpadMovedDist = 0f
+    private var maxTrackpadFingers = 0
+
+    // BGMI-style hold-and-drag FIRE to aim while firing!
+    private var fireDragPointerId = MotionEvent.INVALID_POINTER_ID
+    private var fireLastX = 0f
+    private var fireLastY = 0f
+    private var fireOffsetX = 0f
+    private var fireOffsetY = 0f
+
+    // BOOST auto-lock (cruise mode: keeps T + Shift held without holding your finger)
+    private var boostLocked = false
+    private var lastBoostTapMs = 0L
+
+    // Safety hold-guard for Y EJCT so accidental taps/slips never eject you
+    private val ejectHoldDelayMs = 400L
+    private var ejectPointerId = MotionEvent.INVALID_POINTER_ID
+    private var ejectDownTime = 0L
+    private var ejectArmed = false
+    private val ejectRunnable = Runnable {
+        if (ejectPointerId != MotionEvent.INVALID_POINTER_ID && !ejectArmed) {
+            ejectArmed = true
+            Haptics.heavy(context, hapticsEnabled)
+            emitKeyCounted("y", true)
+            invalidate()
+        }
+    }
+
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val subPaint = Ui3D.makeSubTextPaint()
+    private val arrowPath = Path()
+
+    private val dp: Float get() = resources.displayMetrics.density
+
+    fun refreshLayout() {
+        if (width > 0 && height > 0) {
+            layoutControls(width.toFloat(), height.toFloat())
+            invalidate()
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        layoutControls(w.toFloat(), h.toFloat())
+    }
+
+    private fun layoutControls(w: Float, h: Float) {
+        controls.clear()
+        val sc = controlScale.coerceIn(0.78f, 1.22f)
+        val pad = min(w, h) * 0.030f
+
+        data class TopSpec(val key: String, val label: String, val sub: String, val color: Int)
+
+        // ==== SINGLE CLEAN TOP SYSTEM BAR (6 pills only -> frees ~105px vertical room!) ====
+        // Dangerous controls (PAUSE/ESC, EJECT/Y, RESET/R) stay isolated at outer corners.
+        val topH = h * 0.080f
+        val topY = pad * 0.50f
+        val topGap = w * 0.010f
+        val dangerGap = w * 0.036f
+
+        val sysSpecs = listOf(
+            TopSpec("esc", "PAUSE", "ESC", Color.parseColor("#F87171")),
+            TopSpec("y", "EJECT", "Y • HOLD", Color.parseColor("#EF4444")),
+            TopSpec("n", "AUTO", "N", Color.parseColor("#38BDF8")),
+            TopSpec("tab", "CAM", "TAB", Color.parseColor("#60A5FA")),
+            TopSpec("o", "DAY/NT", "O", Color.parseColor("#D4D4D8")),
+            TopSpec("r", "RESET", "R", Color.parseColor("#F59E0B"))
+        )
+        val sysW = (w - pad * 2f - topGap * 3f - dangerGap * 2f) / sysSpecs.size
+        var curTopX = pad
+        sysSpecs.forEachIndexed { idx, spec ->
+            val id = if (spec.key == "y") "r2_y" else "top_${spec.key}"
+            controls.add(
+                PadControl(
+                    id = id, label = spec.label, sub = spec.sub, keys = listOf(spec.key),
+                    kind = "key", isDome = false, accent = spec.color,
+                    rect = RectF(curTopX, topY, curTopX + sysW, topY + topH)
+                )
+            )
+            curTopX += sysW + if (idx == 1 || idx == 4) dangerGap else topGap
+        }
+
+        // Playing region below the single system row
+        val bodyTop = topY + topH + pad * 0.65f
+        val bodyBottom = h - pad
+        val bodyMidY = (bodyTop + bodyBottom) * 0.5f
+
+        // ==== FUNCTIONALLY GROUPED ZERO-OVERLAP CLUSTERS ====
+        // LEFT  = Engine / Brakes / Landing  +  Pitch (W/S) & Rudder (Q/E)
+        // RIGHT = Weapons / Targeting / Lock +  Roll (A/D) & Fire
+        // CENTER = Huge LOOK / MOUSE trackpad + L / TYPE / R
+        val bigR = (min(w * 0.064f, h * 0.132f) * sc).coerceAtMost(min(w * 0.072f, h * 0.144f))
+        val sideR = (bigR * 0.62f).coerceAtMost(h * 0.090f)
+        val actR = (bigR * 0.70f).coerceAtMost(h * 0.096f)
+        val innerGap = dp * 12f
+        val colPillH = (h * 0.062f).coerceIn(dp * 24f, dp * 31f)
+        val colPillW = sideR * 2.0f
+
+        val wsSide = bigR * 1.92f
+        val wsBlockW = colPillW + innerGap + wsSide
+        val adBlockW = wsSide + innerGap + wsSide + innerGap + actR * 2.15f
+
+        val wsOnLeft = !swapSides
+        val wsZoneStart = if (wsOnLeft) pad else (w - pad - wsBlockW)
+        val adZoneStart = if (wsOnLeft) (w - pad - adBlockW) else pad
+
+        // ---- LEFT CLUSTER: ENGINE / BRAKE / GEAR STACK + RUDDER (Q/E) & PITCH (W/S) ----
+        val outerX = if (wsOnLeft) (wsZoneStart + colPillW * 0.5f) else (wsZoneStart + wsBlockW - colPillW * 0.5f)
+        val wsX = if (wsOnLeft) (wsZoneStart + colPillW + innerGap + wsSide * 0.5f) else (wsZoneStart + wsSide * 0.5f)
+
+        val stackAvailH = bodyBottom - bodyTop
+        val stackContentH = colPillH * 4f + sideR * 4f
+        val stackGap = ((stackAvailH - stackContentH) / 5f).coerceIn(dp * 4f, dp * 10f)
+        val stackTotalH = stackContentH + stackGap * 5f
+        var sy = bodyMidY - stackTotalH * 0.5f
+
+        // 1. BOOST Auto-Lock pill
+        controls.add(
+            PadControl(
+                id = "boost_lock", label = "LOCK", sub = "", keys = emptyList(),
+                kind = "boost_lock", isDome = false, accent = Color.parseColor("#FB923C"),
+                rect = RectF(outerX - colPillW * 0.5f, sy, outerX + colPillW * 0.5f, sy + colPillH)
+            )
+        )
+        sy += colPillH + stackGap
+
+        // 2. BOOST dome (T + Shift)
+        controls.add(
+            PadControl(
+                id = "boost", label = "BOOST", sub = "T•SHF", keys = listOf("t", "shift"),
+                kind = "key", isDome = true, icon = "flame", accent = Color.parseColor("#FB923C"),
+                cx = outerX, cy = sy + sideR, radius = sideR
+            )
+        )
+        sy += sideR * 2f + stackGap
+
+        // 3. SLOW pill (G • THR−) right beneath BOOST!
+        controls.add(
+            PadControl(
+                id = "top_g", label = "SLOW", sub = "G•THR−", keys = listOf("g"),
+                kind = "key", isDome = false, accent = Color.parseColor("#FB923C"),
+                rect = RectF(outerX - colPillW * 0.5f, sy, outerX + colPillW * 0.5f, sy + colPillH)
+            )
+        )
+        sy += colPillH + stackGap
+
+        // 4. BRAKE dome (V + B)
+        controls.add(
+            PadControl(
+                id = "brake", label = "BRAKE", sub = "V•B", keys = listOf("v", "b"),
+                kind = "key", isDome = true, accent = Color.parseColor("#F87171"),
+                cx = outerX, cy = sy + sideR, radius = sideR
+            )
+        )
+        sy += sideR * 2f + stackGap
+
+        // 5. Wheel BRK pill (B) right beneath BRAKE
+        controls.add(
+            PadControl(
+                id = "top_b", label = "BRK", sub = "B", keys = listOf("b"),
+                kind = "key", isDome = false, accent = Color.parseColor("#F87171"),
+                rect = RectF(outerX - colPillW * 0.5f, sy, outerX + colPillW * 0.5f, sy + colPillH)
+            )
+        )
+        sy += colPillH + stackGap
+
+        // 6. Landing GEAR pill (L) right beneath Wheel Brake (ground ops together!)
+        controls.add(
+            PadControl(
+                id = "top_l", label = "GEAR", sub = "L", keys = listOf("l"),
+                kind = "key", isDome = false, accent = Color.parseColor("#4ADE80"),
+                rect = RectF(outerX - colPillW * 0.5f, sy, outerX + colPillW * 0.5f, sy + colPillH)
+            )
+        )
+
+        // RUDDER (Q / E) twin pills right above W/S steering column!
+        val rudGap = dp * 6f
+        val rudW = (wsSide - rudGap) * 0.5f
+        val rudH = colPillH * 1.06f
+        val wsPairGap = dp * 16f
+        val wsGroupH = rudH + dp * 12f + wsSide * 2f + wsPairGap
+        val rudTop = (bodyMidY - wsGroupH * 0.5f).coerceAtLeast(bodyTop + dp * 4f)
+        controls.add(
+            PadControl(
+                id = "top_q", label = "RUD L", sub = "Q", keys = listOf("q"),
+                kind = "key", isDome = false, accent = Color.parseColor("#D4D4D8"),
+                rect = RectF(wsX - wsSide * 0.5f, rudTop, wsX - wsSide * 0.5f + rudW, rudTop + rudH)
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "top_e", label = "RUD R", sub = "E", keys = listOf("e"),
+                kind = "key", isDome = false, accent = Color.parseColor("#D4D4D8"),
+                rect = RectF(wsX + rudGap * 0.5f, rudTop, wsX + wsSide * 0.5f, rudTop + rudH)
+            )
+        )
+
+        val wCy = rudTop + rudH + dp * 12f + wsSide * 0.5f
+        val sCy = wCy + wsSide + wsPairGap
+        controls.add(
+            PadControl(
+                id = "w", label = "W", sub = "", keys = listOf("w"),
+                kind = "key", isDome = false, arrowDir = "UP", accent = Color.WHITE,
+                isSlideGroup = "WS",
+                rect = RectF(wsX - wsSide * 0.5f, wCy - wsSide * 0.5f, wsX + wsSide * 0.5f, wCy + wsSide * 0.5f),
+                cx = wsX, cy = wCy, radius = wsSide * 0.5f
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "s", label = "S", sub = "", keys = listOf("s"),
+                kind = "key", isDome = false, arrowDir = "DN", accent = Color.WHITE,
+                isSlideGroup = "WS",
+                rect = RectF(wsX - wsSide * 0.5f, sCy - wsSide * 0.5f, wsX + wsSide * 0.5f, sCy + wsSide * 0.5f),
+                cx = wsX, cy = sCy, radius = wsSide * 0.5f
+            )
+        )
+
+        // ---- RIGHT CLUSTER: WEAPONS / TARGETING / LOCK + ROLL (A/D) & FIRE ----
+        val aX: Float
+        val dX: Float
+        val fireX: Float
+        if (wsOnLeft) {
+            // Normal BGMI: [ A ][ D ][ FIRE ]
+            aX = adZoneStart + wsSide * 0.5f
+            dX = aX + wsSide + innerGap
+            fireX = dX + wsSide * 0.5f + innerGap + actR * 1.07f
+        } else {
+            // Swapped: [ FIRE ][ A ][ D ]
+            fireX = adZoneStart + actR * 1.07f
+            aX = fireX + actR * 1.07f + innerGap + wsSide * 0.5f
+            dX = aX + wsSide + innerGap
+        }
+
+        // Row A: Targeting & Prep pills aligned directly above their matching combat domes!
+        // SEEKER (U) -> F (MSL) | LASER (K) -> FLARE (X) | ARM (J) -> LOCK (Z)
+        val wpnTop = bodyTop + dp * 6f
+        val wpnH = colPillH * 1.08f
+        val wpnW = (actR * 2.02f)
+        controls.add(
+            PadControl(
+                id = "r2_u", label = "SEEKER", sub = "U", keys = listOf("u"),
+                kind = "key", isDome = false, accent = Color.parseColor("#FB923C"),
+                rect = RectF(aX - wpnW * 0.5f, wpnTop, aX + wpnW * 0.5f, wpnTop + wpnH)
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "r2_k", label = "LASER", sub = "K", keys = listOf("k"),
+                kind = "key", isDome = false, accent = Color.parseColor("#4ADE80"),
+                rect = RectF(dX - wpnW * 0.5f, wpnTop, dX + wpnW * 0.5f, wpnTop + wpnH)
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "r2_j", label = "ARM", sub = "J", keys = listOf("j"),
+                kind = "key", isDome = false, accent = Color.parseColor("#FACC15"),
+                rect = RectF(fireX - wpnW * 0.5f, wpnTop, fireX + wpnW * 0.5f, wpnTop + wpnH)
+            )
+        )
+
+        // Row B: Primary Combat Domes right underneath their prep pills
+        val actY = wpnTop + wpnH + dp * 14f + actR * 0.96f
+        controls.add(
+            PadControl(
+                id = "msl", label = "F", sub = "MSL/EX", keys = listOf("f"),
+                kind = "key", isDome = true, icon = "missile", accent = Color.parseColor("#FB923C"),
+                cx = aX, cy = actY, radius = actR * 0.94f
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "flare", label = "FLARE", sub = "X", keys = listOf("x"),
+                kind = "key", isDome = true, icon = "flare", accent = Color.parseColor("#FACC15"),
+                cx = dX, cy = actY, radius = actR * 0.94f
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "zlock", label = "LOCK", sub = "Z", keys = listOf("z"),
+                kind = "key", isDome = true, icon = "eye", accent = Color.parseColor("#38BDF8"),
+                cx = fireX, cy = actY, radius = actR * 0.94f
+            )
+        )
+
+        // Row C: Roll (A / D square Xbox 3D) + FIRE (hold-and-drag aim)
+        val adY = (bodyBottom - wsSide * 0.58f).coerceAtLeast(actY + actR * 0.94f + dp * 16f + wsSide * 0.5f)
+        controls.add(
+            PadControl(
+                id = "a", label = "A", sub = "", keys = listOf("a"),
+                kind = "key", isDome = false, arrowDir = "L", accent = Color.WHITE,
+                isSlideGroup = "AD",
+                rect = RectF(aX - wsSide * 0.5f, adY - wsSide * 0.5f, aX + wsSide * 0.5f, adY + wsSide * 0.5f),
+                cx = aX, cy = adY, radius = wsSide * 0.5f
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "d", label = "D", sub = "", keys = listOf("d"),
+                kind = "key", isDome = false, arrowDir = "R", accent = Color.WHITE,
+                isSlideGroup = "AD",
+                rect = RectF(dX - wsSide * 0.5f, adY - wsSide * 0.5f, dX + wsSide * 0.5f, adY + wsSide * 0.5f),
+                cx = dX, cy = adY, radius = wsSide * 0.5f
+            )
+        )
+        val fireCy = ((actY + actR * 0.94f + dp * 14f + actR * 1.06f) + adY) * 0.48f
+        controls.add(
+            PadControl(
+                id = "fire", label = "FIRE", sub = "SPACE", keys = listOf("space"),
+                kind = "key", isDome = true, icon = "target", accent = Color.parseColor("#F87171"),
+                cx = fireX, cy = fireCy, radius = actR * 1.06f
+            )
+        )
+
+        // ==== CENTER: Exact non-overlapping LOOK / MOUSE Glass Trackpad ====
+        val centerLeft = if (wsOnLeft) (wsZoneStart + wsBlockW + pad * 0.9f) else (adZoneStart + adBlockW + pad * 0.9f)
+        val centerRight = if (wsOnLeft) (adZoneStart - pad * 0.9f) else (wsZoneStart - pad * 0.9f)
+        if (centerRight - centerLeft > dp * 80f) {
+            val utilH = h * 0.105f
+            val utilGap = pad * 0.55f
+            trackpadRect.set(centerLeft, bodyTop + pad * 0.25f, centerRight, bodyBottom - utilH - utilGap)
+
+            val uY1 = trackpadRect.bottom + utilGap
+            val uW = (trackpadRect.width() - utilGap * 3f) / 4f
+            controls.add(
+                PadControl(
+                    id = "mb_left", label = "L", sub = "", keys = listOf("left"),
+                    kind = "mouse", isDome = false, rect = RectF(trackpadRect.left, uY1, trackpadRect.left + uW, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "type", label = "TYPE", sub = "", keys = emptyList(),
+                    kind = "type", isDome = false, rect = RectF(trackpadRect.left + uW + utilGap, uY1, trackpadRect.left + uW * 2f + utilGap, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "enter_ok", label = "OK", sub = "ENTER", keys = listOf("enter"),
+                    kind = "key", isDome = false, accent = Color.parseColor("#4ADE80"),
+                    rect = RectF(trackpadRect.left + uW * 2f + utilGap * 2f, uY1, trackpadRect.left + uW * 3f + utilGap * 2f, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "mb_right", label = "R", sub = "", keys = listOf("right"),
+                    kind = "mouse", isDome = false, rect = RectF(trackpadRect.right - uW, uY1, trackpadRect.right, bodyBottom)
+                )
+            )
+        } else {
+            trackpadRect.setEmpty()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(Color.BLACK)
+
+        // Subtle center look-around glass trackpad
+        if (!trackpadRect.isEmpty) {
+            val padActive = trackpadPointers.isNotEmpty()
+            val rad = 16f * dp
+            fillPaint.color = Color.parseColor("#08080B")
+            canvas.drawRoundRect(trackpadRect, rad, rad, fillPaint)
+
+            // Micro-dot grid
+            fillPaint.color = Color.parseColor("#1B1B20")
+            for (c in 1..3) {
+                val dx = trackpadRect.left + trackpadRect.width() * (c / 4f)
+                for (r in 1..3) {
+                    val dy = trackpadRect.top + trackpadRect.height() * (r / 4f)
+                    canvas.drawCircle(dx, dy, 1.4f * dp, fillPaint)
+                }
+            }
+
+            // Finger glow indicator
+            for (pt in trackpadPointers.values) {
+                fillPaint.color = Color.argb(38, 255, 255, 255)
+                canvas.drawCircle(pt.first, pt.second, 22f * dp, fillPaint)
+                strokePaint.strokeWidth = 1.2f * dp
+                strokePaint.color = Color.argb(145, 255, 255, 255)
+                canvas.drawCircle(pt.first, pt.second, 22f * dp, strokePaint)
+            }
+
+            strokePaint.strokeWidth = (if (padActive) 1.4f else 1f) * dp
+            strokePaint.color = if (padActive) Color.parseColor("#52525B") else Color.parseColor("#222228")
+            canvas.drawRoundRect(trackpadRect, rad, rad, strokePaint)
+
+            subPaint.textSize = 9f * dp
+            subPaint.color = Color.parseColor("#52525B")
+            canvas.drawText("LOOK / MOUSE", trackpadRect.centerX(), trackpadRect.bottom - 10f * dp, subPaint)
+        }
+
+        // Draw all 3D domes & beveled keycaps
+        val activeIds = pointerControls.values.map { it.id }.toHashSet()
+        for (c in controls) {
+            val pressed = c.id in activeIds || (c.id == "boost" && boostLocked)
+            if (c.isDome) {
+                drawDomeControl(canvas, c, pressed)
+                if (c.id == "fire" && pressed) {
+                    val half = c.radius * 0.96f
+                    val glowR = half * 0.48f
+                    strokePaint.strokeWidth = 1.6f * dp
+                    strokePaint.color = Color.argb(150, 248, 113, 113)
+                    canvas.drawRoundRect(
+                        c.cx - half * 1.18f, c.cy - half * 1.18f,
+                        c.cx + half * 1.18f, c.cy + half * 1.18f,
+                        glowR * 1.18f, glowR * 1.18f, strokePaint
+                    )
+                    val ox = fireOffsetX.coerceIn(-c.radius * 0.55f, c.radius * 0.55f)
+                    val oy = fireOffsetY.coerceIn(-c.radius * 0.55f, c.radius * 0.55f)
+                    if (hypot(ox, oy) > 4f * dp) {
+                        fillPaint.color = Color.argb(190, 255, 255, 255)
+                        canvas.drawCircle(c.cx + ox, c.cy + oy, 4.5f * dp, fillPaint)
+                    }
+                }
+            } else if (c.arrowDir.isNotEmpty()) {
+                // Rounded-square Xbox 3D movement buttons (W/S/A/D)
+                Ui3D.drawXboxSquare3D(
+                    canvas, c.rect, c.rect.width() * 0.24f, Color.WHITE, pressed, dp,
+                    fillPaint, strokePaint
+                )
+                val yOff = if (pressed) 2.2f * dp else -0.6f * dp
+                val tint = if (pressed) Color.BLACK else Color.WHITE
+                val s = (c.radius * 0.39f * iconScale).coerceIn(c.radius * 0.28f, c.radius * 0.48f)
+                drawArrowGlyph(canvas, c.cx, c.cy - c.radius * 0.11f + yOff, s, c.arrowDir, tint)
+                subPaint.textSize = c.radius * 0.25f
+                subPaint.color = if (pressed) Color.parseColor("#171717") else Color.parseColor("#A1A1AA")
+                canvas.drawText(c.label, c.cx, c.cy + c.radius * 0.66f + yOff, subPaint)
+            } else {
+                val isEsc = c.id == "top_esc"
+                val isEject = c.id == "r2_y"
+                val isBoostLock = c.id == "boost_lock"
+                val visuallyPressed = when {
+                    isEject -> ejectArmed
+                    isBoostLock -> boostLocked
+                    else -> pressed
+                }
+                val labelText = if (isBoostLock && boostLocked) "LOCKED" else c.label
+                val sqR = min(c.rect.width(), c.rect.height()) * 0.26f
+                Ui3D.drawXboxSquare3D(
+                    canvas, c.rect, sqR,
+                    if (isEsc) Color.parseColor("#F87171") else c.accent,
+                    visuallyPressed, dp, fillPaint, strokePaint
+                )
+                // Safety hold progress bar clipped neatly inside rounded-square EJECT
+                if (isEject && ejectPointerId != MotionEvent.INVALID_POINTER_ID && !ejectArmed) {
+                    val progress = ((System.currentTimeMillis() - ejectDownTime).toFloat() / ejectHoldDelayMs)
+                        .coerceIn(0f, 1f)
+                    arrowPath.reset()
+                    arrowPath.addRoundRect(c.rect, sqR, sqR, Path.Direction.CW)
+                    canvas.save()
+                    canvas.clipPath(arrowPath)
+                    fillPaint.color = Color.argb(135, 239, 68, 68)
+                    canvas.drawRect(
+                        c.rect.left, c.rect.top,
+                        c.rect.left + c.rect.width() * progress,
+                        c.rect.bottom,
+                        fillPaint
+                    )
+                    canvas.restore()
+                    postInvalidateOnAnimation()
+                }
+                val yOff = if (visuallyPressed) 1.8f * dp else -0.4f * dp
+                textPaint.textSize = min(c.rect.height() * 0.34f, c.rect.width() * 0.22f) * iconScale.coerceIn(0.8f, 1.2f)
+                textPaint.letterSpacing = 0.05f
+                textPaint.color = if (visuallyPressed) Color.BLACK else c.accent
+                val textY = if (c.sub.isNotEmpty()) c.rect.centerY() - 1.5f * dp + yOff
+                            else c.rect.centerY() + textPaint.textSize * 0.35f + yOff
+                canvas.drawText(labelText, c.rect.centerX(), textY, textPaint)
+                if (c.sub.isNotEmpty()) {
+                    subPaint.textSize = c.rect.height() * 0.19f
+                    subPaint.color = when {
+                        visuallyPressed -> Color.parseColor("#171717")
+                        isEject -> Color.parseColor("#FCA5A5")
+                        else -> Color.parseColor("#8A8A93")
+                    }
+                    canvas.drawText(c.sub, c.rect.centerX(), c.rect.bottom - 5.5f * dp + yOff, subPaint)
+                }
+                textPaint.letterSpacing = 0f
+            }
+        }
+    }
+
+    private fun drawDomeControl(canvas: Canvas, c: PadControl, pressed: Boolean) {
+        val locked = c.id == "boost" && boostLocked
+        val physicallyDown = pointerControls.values.any { it.id == c.id }
+        val active = physicallyDown || locked
+        val half = c.radius * 0.94f
+        val sqRect = RectF(c.cx - half, c.cy - half, c.cx + half, c.cy + half)
+        Ui3D.drawXboxSquare3D(
+            canvas, sqRect, half * 0.48f, c.accent,
+            pressed = active, dp = dp,
+            fillPaint = fillPaint, strokePaint = strokePaint
+        )
+        val tint = if (active) Color.BLACK else c.accent
+
+        when {
+            c.arrowDir.isNotEmpty() -> {
+                // Big BGMI-style filled directional arrow + tiny key letter
+                val s = (c.radius * 0.38f * iconScale).coerceIn(c.radius * 0.26f, c.radius * 0.48f)
+                drawArrowGlyph(canvas, c.cx, c.cy - c.radius * 0.09f, s, c.arrowDir, tint)
+                subPaint.textSize = c.radius * 0.24f
+                subPaint.color = if (pressed) Color.parseColor("#171717") else Color.parseColor("#8A8A93")
+                canvas.drawText(c.label, c.cx, c.cy + c.radius * 0.62f, subPaint)
+            }
+            c.icon.isNotEmpty() -> {
+                val maxIcon = c.radius * 0.56f
+                val iSize = (c.radius * 0.46f * iconScale).coerceAtMost(maxIcon)
+                Ui3D.drawIcon(canvas, c.icon, c.cx, c.cy - c.radius * 0.22f, iSize, tint, iconPaint)
+                textPaint.textSize = c.radius * 0.26f
+                textPaint.color = if (pressed) Color.BLACK else Color.WHITE
+                canvas.drawText(c.label, c.cx, c.cy + c.radius * 0.42f, textPaint)
+                if (c.sub.isNotEmpty()) {
+                    val subLabel = if (c.id == "boost" && boostLocked) "LOCKED" else c.sub
+                    subPaint.textSize = c.radius * 0.19f
+                    subPaint.color = if (pressed) Color.parseColor("#171717") else Color.parseColor("#737373")
+                    canvas.drawText(subLabel, c.cx, c.cy + c.radius * 0.70f, subPaint)
+                }
+            }
+            else -> {
+                textPaint.textSize = c.radius * 0.30f
+                textPaint.color = if (pressed) Color.BLACK else c.accent
+                canvas.drawText(c.label, c.cx, c.cy + textPaint.textSize * 0.10f, textPaint)
+                if (c.sub.isNotEmpty()) {
+                    subPaint.textSize = c.radius * 0.22f
+                    subPaint.color = if (pressed) Color.parseColor("#171717") else Color.parseColor("#737373")
+                    canvas.drawText(c.sub, c.cx, c.cy + c.radius * 0.48f, subPaint)
+                }
+            }
+        }
+    }
+
+    private fun drawArrowGlyph(canvas: Canvas, cx: Float, cy: Float, s: Float, dir: String, color: Int) {
+        canvas.save()
+        canvas.translate(cx, cy)
+        when (dir) {
+            "DN" -> canvas.rotate(180f)
+            "L" -> canvas.rotate(-90f)
+            "R" -> canvas.rotate(90f)
+        }
+        arrowPath.reset()
+        arrowPath.moveTo(0f, -s)
+        arrowPath.lineTo(s * 0.92f, -s * 0.02f)
+        arrowPath.lineTo(s * 0.36f, -s * 0.02f)
+        arrowPath.lineTo(s * 0.36f, s * 0.88f)
+        arrowPath.lineTo(-s * 0.36f, s * 0.88f)
+        arrowPath.lineTo(-s * 0.36f, -s * 0.02f)
+        arrowPath.lineTo(-s * 0.92f, -s * 0.02f)
+        arrowPath.close()
+        fillPaint.color = color
+        canvas.drawPath(arrowPath, fillPaint)
+        canvas.restore()
+    }
+
+    private fun emitKeyCounted(k: String, down: Boolean) {
+        val prev = activeKeyCounts[k] ?: 0
+        if (down) {
+            activeKeyCounts[k] = prev + 1
+            if (prev == 0) actionListener?.onKey(k, true)
+        } else {
+            val next = (prev - 1).coerceAtLeast(0)
+            if (next == 0) {
+                activeKeyCounts.remove(k)
+                if (prev > 0) actionListener?.onKey(k, false)
+            } else {
+                activeKeyCounts[k] = next
+            }
+        }
+    }
+
+    private fun setBoostLock(locked: Boolean) {
+        if (boostLocked == locked) return
+        boostLocked = locked
+        emitKeyCounted("t", locked)
+        emitKeyCounted("shift", locked)
+        Haptics.doublePulse(context, hapticsEnabled)
+    }
+
+    private fun emitControl(c: PadControl, down: Boolean) {
+        when (c.kind) {
+            "key" -> for (k in c.keys) emitKeyCounted(k, down)
+            "mouse" -> for (m in c.keys) actionListener?.onMouseButton(m, down)
+            "type" -> if (down) actionListener?.onRequestTypeText()
+            "boost_lock" -> if (down) setBoostLock(!boostLocked)
+        }
+    }
+
+    private fun hitControl(x: Float, y: Float): PadControl? {
+        var bestDome: PadControl? = null
+        var bestDist = Float.MAX_VALUE
+        for (c in controls) {
+            if (c.isDome) {
+                val d = hypot(x - c.cx, y - c.cy)
+                if (d <= c.radius * 1.16f && d < bestDist) {
+                    bestDist = d
+                    bestDome = c
+                }
+            }
+        }
+        if (bestDome != null) return bestDome
+        for (c in controls) {
+            if (!c.isDome) {
+                val margin = if (c.arrowDir.isNotEmpty()) 10f else 4f
+                if (x >= c.rect.left - margin && x <= c.rect.right + margin &&
+                    y >= c.rect.top - margin && y <= c.rect.bottom + margin
+                ) {
+                    return c
+                }
+            }
+        }
+        return null
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val idx = event.actionIndex
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val pid = event.getPointerId(idx)
+                val x = event.getX(idx)
+                val y = event.getY(idx)
+                val hit = hitControl(x, y)
+                if (hit != null) {
+                    pointerControls[pid] = hit
+                    if (hit.id == "r2_y") {
+                        // Safety guard: require 400ms intentional hold before emitting Y eject
+                        ejectPointerId = pid
+                        ejectDownTime = System.currentTimeMillis()
+                        ejectArmed = false
+                        removeCallbacks(ejectRunnable)
+                        postDelayed(ejectRunnable, ejectHoldDelayMs)
+                        Haptics.click(context, hapticsEnabled)
+                        invalidate()
+                        return true
+                    }
+                    when (hit.id) {
+                        "boost_lock" -> {
+                            emitControl(hit, true)
+                            invalidate()
+                            return true
+                        }
+                        "boost" -> {
+                            val now = System.currentTimeMillis()
+                            if (now - lastBoostTapMs < 320L) {
+                                setBoostLock(!boostLocked)
+                                lastBoostTapMs = 0L
+                            } else {
+                                lastBoostTapMs = now
+                                Haptics.heavy(context, hapticsEnabled)
+                            }
+                        }
+                        "brake", "top_b" -> {
+                            if (boostLocked) setBoostLock(false)
+                            Haptics.click(context, hapticsEnabled)
+                        }
+                        "fire" -> {
+                            fireDragPointerId = pid
+                            fireLastX = x
+                            fireLastY = y
+                            fireOffsetX = 0f
+                            fireOffsetY = 0f
+                            Haptics.startFireLoop(context, hapticsEnabled)
+                        }
+                        "msl" -> Haptics.heavy(context, hapticsEnabled)
+                        "flare" -> Haptics.doublePulse(context, hapticsEnabled)
+                        else -> Haptics.click(context, hapticsEnabled)
+                    }
+                    emitControl(hit, true)
+                } else if (!trackpadRect.isEmpty && trackpadRect.contains(x, y)) {
+                    if (trackpadPointers.isEmpty()) {
+                        trackpadDownTime = System.currentTimeMillis()
+                        trackpadMovedDist = 0f
+                        maxTrackpadFingers = 1
+                    } else {
+                        maxTrackpadFingers = maxOf(maxTrackpadFingers, trackpadPointers.size + 1)
+                    }
+                    trackpadPointers[pid] = x to y
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                // Smooth thumb sliding between W<->S or A<->D domes + Hold-Drag FIRE to aim
+                for (i in 0 until event.pointerCount) {
+                    val pid = event.getPointerId(i)
+                    if (pid == fireDragPointerId) {
+                        val nx = event.getX(i)
+                        val ny = event.getY(i)
+                        val dx = nx - fireLastX
+                        val dy = ny - fireLastY
+                        fireLastX = nx
+                        fireLastY = ny
+                        fireOffsetX += dx
+                        fireOffsetY += dy
+                        if (hypot(dx, dy) > 0.25f) {
+                            actionListener?.onMouseMove(dx * mouseSensitivity, dy * mouseSensitivity)
+                        }
+                        continue
+                    }
+                    val current = pointerControls[pid] ?: continue
+                    if (current.isSlideGroup.isNotEmpty()) {
+                        val hit = hitControl(event.getX(i), event.getY(i))
+                        if (hit != null && hit.isSlideGroup == current.isSlideGroup && hit.id != current.id) {
+                            emitControl(current, false)
+                            pointerControls[pid] = hit
+                            emitControl(hit, true)
+                            Haptics.click(context, hapticsEnabled)
+                        }
+                    }
+                }
+
+                // Trackpad mouse look / scroll
+                if (trackpadPointers.size == 1) {
+                    val entry = trackpadPointers.entries.first()
+                    val pid = entry.key
+                    val pIdx = event.findPointerIndex(pid)
+                    if (pIdx >= 0) {
+                        val nx = event.getX(pIdx)
+                        val ny = event.getY(pIdx)
+                        val dx = nx - entry.value.first
+                        val dy = ny - entry.value.second
+                        trackpadMovedDist += hypot(dx, dy)
+                        trackpadPointers[pid] = nx to ny
+                        if (hypot(dx, dy) > 0.2f) {
+                            actionListener?.onMouseMove(dx * mouseSensitivity, dy * mouseSensitivity)
+                        }
+                    }
+                } else if (trackpadPointers.size >= 2) {
+                    var avgDy = 0f
+                    var count = 0
+                    for (pid in trackpadPointers.keys.toList()) {
+                        val pIdx = event.findPointerIndex(pid)
+                        if (pIdx >= 0) {
+                            val nx = event.getX(pIdx)
+                            val ny = event.getY(pIdx)
+                            val old = trackpadPointers[pid]!!
+                            val dy = ny - old.second
+                            trackpadMovedDist += hypot(nx - old.first, dy)
+                            avgDy += dy
+                            count++
+                            trackpadPointers[pid] = nx to ny
+                        }
+                    }
+                    if (count > 0 && abs(avgDy / count) > 0.5f) {
+                        actionListener?.onMouseScroll(-(avgDy / count) * 0.05f)
+                    }
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val pid = event.getPointerId(idx)
+                if (pid == fireDragPointerId) {
+                    fireDragPointerId = MotionEvent.INVALID_POINTER_ID
+                    fireOffsetX = 0f
+                    fireOffsetY = 0f
+                    Haptics.stopLoop(context)
+                }
+                if (pid == ejectPointerId) {
+                    removeCallbacks(ejectRunnable)
+                    ejectPointerId = MotionEvent.INVALID_POINTER_ID
+                    val wasArmed = ejectArmed
+                    ejectArmed = false
+                    pointerControls.remove(pid)
+                    if (wasArmed) emitKeyCounted("y", false)
+                    invalidate()
+                    return true
+                }
+                val released = pointerControls.remove(pid)
+                if (released != null) {
+                    emitControl(released, false)
+                } else if (trackpadPointers.remove(pid) != null) {
+                    if (trackpadPointers.isEmpty()) {
+                        val dt = System.currentTimeMillis() - trackpadDownTime
+                        if (dt < 220L && trackpadMovedDist < 22f) {
+                            val btnName = if (maxTrackpadFingers >= 2) "right" else "left"
+                            actionListener?.onMouseButton(btnName, true)
+                            actionListener?.onMouseButton(btnName, false)
+                            Haptics.click(context, hapticsEnabled)
+                        }
+                    }
+                }
+            }
+
+            MotionEvent.ACTION_CANCEL -> resetAllTouches()
+        }
+        invalidate()
+        return true
+    }
+
+    fun resetAllTouches() {
+        Haptics.stopLoop(context)
+        removeCallbacks(ejectRunnable)
+        ejectPointerId = MotionEvent.INVALID_POINTER_ID
+        ejectArmed = false
+        boostLocked = false
+        lastBoostTapMs = 0L
+        trackpadPointers.clear()
+        fireDragPointerId = MotionEvent.INVALID_POINTER_ID
+        fireOffsetX = 0f
+        fireOffsetY = 0f
+        for (c in pointerControls.values) {
+            if (c.kind != "key") emitControl(c, false)
+        }
+        pointerControls.clear()
+        for (k in activeKeyCounts.keys.toList()) {
+            actionListener?.onKey(k, false)
+        }
+        activeKeyCounts.clear()
+        invalidate()
+    }
+}

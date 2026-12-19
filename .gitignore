@@ -1,0 +1,25 @@
+# Android / Gradle build artifacts
+android_app/.gradle/
+android_app/build/
+android_app/app/build/
+android_app/local.properties
+android_app/.idea/
+*.iml
+captures/
+*.hprof
+*.keystore
+*.jks
+
+# Python / PC Server
+pc_server/.venv/
+__pycache__/
+*.py[cod]
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Large debug APKs (attach compiled APK to GitHub Releases instead)
+*.apk
