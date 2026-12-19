@@ -1402,6 +1402,31 @@ code {
   align-items: center;
   gap: 10px;
 }
+.nav-gh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.18s, color 0.18s, transform 0.15s;
+}
+.nav-gh-btn:hover {
+  border-color: var(--green);
+  color: var(--cyan);
+  transform: translateY(-1px);
+}
+.inline-gh-link {
+  color: var(--cyan);
+  text-decoration: none;
+}
+.inline-gh-link:hover {
+  text-decoration: underline;
+}
 .nav-toggle {
   display: none;
   flex-direction: column;
