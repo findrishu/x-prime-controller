@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="logos/favicon-64.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="logos/favicon-180.png" />
   <link rel="shortcut icon" href="favicon.png" />
-  <meta name="description" content="Download X-PRIME free — turn up to 4 Android phones into ultra-low-latency glossy 3D PC &amp; Xbox game controllers over USB (&lt;3ms) or Wi-Fi. 6 pro modes, live recoil haptics, drift-free tilt flight, and P1–P4 multiplayer." />
+  <meta name="description" content="Download X-PRIME v2.0 free — turn up to 4 Android phones into ultra-low-latency glossy 3D PC &amp; Xbox game controllers over USB (&lt;3ms) or Wi-Fi. 7 pro modes including PPSSPP handheld layout, live recoil haptics, drift-free tilt flight, and P1–P4 multiplayer." />
   <meta name="keywords" content="X-PRIME, Android PC controller, phone gamepad APK, virtual Xbox 360 controller, ViGEmBus, wireless PC gamepad, gyroscope flight controller, USB game controller, mobile keyboard mouse PC, P1 P4 multiplayer controller" />
   <meta name="author" content="findrishu" />
   <meta name="robots" content="index, follow" />
@@ -39,7 +39,7 @@
     "applicationCategory": "GameApplication",
     "description": "Low-latency Android PC game controller supporting up to 4 simultaneous players (P1–P4) over USB Direct or Wi-Fi LAN.",
     "downloadUrl": "https://x-prime-controller-androidapp.vercel.app/downloads/X-PRIME.apk",
-    "softwareVersion": "1.0",
+    "softwareVersion": "2.0",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -55,8 +55,10 @@
 <body>
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-bar"></span></div>
   <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-hex" aria-hidden="true"></div>
   <div class="bg-glow bg-glow-green" aria-hidden="true"></div>
   <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+  <div class="core-flash-overlay" id="core-flash" aria-hidden="true"></div>
 
   <!-- Top Navigation -->
   <header class="nav">
@@ -89,26 +91,26 @@
       <div class="hero-copy">
         <div class="pill-badge">
           <span class="live-dot"></span>
-          <span>OLED 3D • USB &amp; WI-FI • UP TO 4 PLAYERS</span>
+          <span>V2.0 CORE • OLED 3D • 7 PRO MODES • P1–P4</span>
         </div>
 
         <h1 class="hero-title">
-          TRANSFORM<br />
-          YOUR PHONE INTO<br />
+          ACTIVATE<br />
+          YOUR PHONE AS<br />
           <span class="accent-gradient">X-PRIME.</span>
         </h1>
 
         <p class="hero-sub">
-          Ultra-low-latency Android PC controller forged with glossy piano-black 3D tactile buttons,
-          <strong>6 pro gaming modes</strong>, continuous live <strong>FIRE recoil haptics</strong>,
-          gravity-vector flight physics, and instant <strong>P1–P4 multiplayer</strong>.
+          Ultra-low-latency Android PC controller forged with alien-grade neon core energy,
+          <strong>7 pro gaming modes</strong> (now with classic <strong>PSP handheld deck</strong>),
+          continuous <strong>FIRE recoil haptics</strong>, gravity-vector flight physics, and <strong>P1–P4 multiplayer</strong>.
         </p>
 
         <div class="hero-actions">
           <!-- From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/curvy-walrus-42 -->
           <!-- MIT License, Copyright (c) Madflows, Madflows (Folarin Lawal), gharsh11032000 (Harsh Gupta) -->
           <a href="downloads/X-PRIME.apk" download="X-PRIME.apk" class="xp-dl-button apk-dl-btn">
-            <span class="xp-dl-button-content">Download APK (3.01 MB)</span>
+            <span class="xp-dl-button-content">Download APK v2.0 (2.71 MB)</span>
           </a>
           <a href="#showcase" class="btn btn-ghost"><span>SCROLL EXPERIENCE ↓</span></a>
         </div>
@@ -122,13 +124,25 @@
         <div class="stats-row">
           <div class="stat-chip"><strong>&lt;3ms</strong><span>USB Direct Latency</span></div>
           <div class="stat-chip"><strong>90 Hz</strong><span>Live Polling Rate</span></div>
-          <div class="stat-chip"><strong>6</strong><span>Pro Game Modes</span></div>
+          <div class="stat-chip"><strong>7</strong><span>Pro Game Modes</span></div>
           <div class="stat-chip"><strong>P1–P4</strong><span>Multi-Player Slots</span></div>
         </div>
       </div>
 
-      <!-- Interactive 3D Real App Phone Mockup -->
+      <!-- Interactive 3D Real App Phone Mockup inside Rotating Alien Energy Core -->
       <div class="hero-stage">
+        <div class="core-dial" aria-hidden="true">
+          <svg class="core-dial-outer" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="210" cy="210" r="198" stroke="rgba(0,255,65,0.22)" stroke-width="2" stroke-dasharray="18 12" />
+            <circle cx="210" cy="210" r="176" stroke="rgba(118,255,3,0.34)" stroke-width="1.5" stroke-dasharray="60 18 12 18" />
+            <path d="M210 18 L226 42 H194 Z M210 402 L226 378 H194 Z M18 210 L42 194 V226 Z M402 210 L378 194 V226 Z" fill="rgba(0,255,65,0.55)" />
+          </svg>
+          <svg class="core-dial-inner" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="180" cy="180" r="154" stroke="rgba(0,255,65,0.20)" stroke-width="6" stroke-dasharray="48 42" />
+            <polygon points="88,42 272,42 180,180" fill="rgba(0,255,65,0.06)" stroke="rgba(0,255,65,0.28)" stroke-width="1.5" />
+            <polygon points="88,318 272,318 180,180" fill="rgba(0,255,65,0.06)" stroke="rgba(0,255,65,0.28)" stroke-width="1.5" />
+          </svg>
+        </div>
         <div class="console-frame phone-mockup">
           <div class="phone-bezel">
             <div class="phone-cam" aria-hidden="true"></div>
@@ -146,7 +160,7 @@
               <button class="hp-pill" data-shot="screenshots/fight.png" data-label="FIGHT • Arcade Deck">FIGHT</button>
               <button class="hp-pill" data-shot="screenshots/pad.png" data-label="PAD • Glossy 3D">PAD</button>
               <button class="hp-pill" data-shot="screenshots/race.png" data-label="RACE • Gyro Steer">RACE</button>
-              <button class="hp-pill" data-shot="screenshots/settings.png" data-label="Settings • Icons & P1–P4">SET</button>
+              <button class="hp-pill" data-shot="screenshots/psp.svg" data-label="PSP • Dual-Stick Handheld">PSP</button>
             </div>
             <div class="console-telemetry phone-telemetry">
               <span class="mono" id="hero-shot-label">ACT • Open World &amp; FPS</span>
@@ -208,12 +222,15 @@
       </div>
       <div class="icon-solo">
         <div class="icon-3d-card active">
-          <div class="icon-orb-wrap">
-            <img src="logos/icon_split.jpg" alt="X-PRIME Black and White logo" />
+          <div class="icon-orb-core">
+            <div class="icon-dial-ring" aria-hidden="true"></div>
+            <div class="icon-orb-wrap">
+              <img src="logos/icon_split.jpg" alt="X-PRIME Black and White logo" />
+            </div>
           </div>
           <div class="icon-meta">
-            <strong>SPLIT X</strong>
-            <span>Obsidian × Pearl White</span>
+            <strong>SPLIT X • CORE READY</strong>
+            <span>Obsidian × Pearl • Neon Matrix</span>
           </div>
         </div>
       </div>
@@ -222,9 +239,9 @@
     <!-- 6-Mode Interactive Switcher -->
     <section id="modes" class="section container reveal-3d">
       <div class="section-head">
-        <span class="eyebrow">6 DEDICATED LOADOUTS</span>
-        <h2>One App. Every Genre.</h2>
-        <p>Switch instantly from fighter jets to arena combos, track drift physics, or open-world firefights.</p>
+        <span class="eyebrow">7 DEDICATED LOADOUTS</span>
+        <h2>One Core. Every Genre.</h2>
+        <p>Dial instantly from fighter jets to arena combos, track drift physics, open-world firefights, or dual-stick handheld mode.</p>
       </div>
 
       <div class="mode-tabs" role="tablist">
@@ -234,6 +251,7 @@
         <button class="mode-tab" data-mode="fight" role="tab">FIGHT • ARCADE</button>
         <button class="mode-tab" data-mode="pad" role="tab">PAD • CLASSIC</button>
         <button class="mode-tab" data-mode="race" role="tab">RACE • STEER</button>
+        <button class="mode-tab" data-mode="psp" role="tab">PSP • HANDHELD</button>
       </div>
 
       <div class="mode-panel" id="mode-panel"></div>
@@ -272,9 +290,9 @@
           <div class="shot-frame"><img src="screenshots/race.png" alt="X-PRIME RACE Mode screenshot" loading="lazy" /></div>
           <figcaption><strong>RACE • Gyro Steer</strong><span>Analog pedals • Gears • Nitro</span></figcaption>
         </figure>
-        <figure class="shot-card shot-wide" data-zoom="screenshots/settings.png" data-caption="Settings Dashboard — OLED cards, live recoil haptics toggle & P1–P4 Player Slot selector">
-          <div class="shot-frame"><img src="screenshots/settings.png" alt="X-PRIME Settings dashboard screenshot" loading="lazy" /></div>
-          <figcaption><strong>Settings Dashboard</strong><span>OLED cards • AUTO | P1 | P2 | P3 | P4 multi-player slots</span></figcaption>
+        <figure class="shot-card shot-wide" data-zoom="screenshots/psp.svg" data-caption="PSP Mode — Classic Dual-Stick Handheld Wireframe (L/R bumpers, Turbo [▷], pentagon D-Pad & △○✕□ diamond)">
+          <div class="shot-frame"><img src="screenshots/psp.svg" alt="X-PRIME PSP Mode layout preview" loading="lazy" /></div>
+          <figcaption><strong>PSP • Handheld Deck</strong><span>Stippled LS/RS • Turbo [▷] • △ ○ ✕ □</span></figcaption>
         </figure>
       </div>
     </section>
@@ -348,7 +366,7 @@
         <div class="step-card">
           <span class="step-num">01</span>
           <h3>Download &amp; Install APK</h3>
-          <p>Download <strong>X-PRIME.apk</strong> (3.01 MB) directly to your Android phone, or install via ADB.</p>
+          <p>Download <strong>X-PRIME v2.0 APK</strong> (2.71 MB) directly to your Android phone, or install via ADB.</p>
           <!-- From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/curvy-walrus-42 -->
           <!-- MIT License, Copyright (c) Madflows, Madflows (Folarin Lawal), gharsh11032000 (Harsh Gupta) -->
           <a href="downloads/X-PRIME.apk" download="X-PRIME.apk" class="xp-dl-button xp-dl-button-full apk-dl-btn">

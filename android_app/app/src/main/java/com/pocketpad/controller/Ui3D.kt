@@ -832,6 +832,24 @@ object Ui3D {
                 paint.style = Paint.Style.FILL
                 canvas.drawCircle(cx, cy, s * 0.26f, paint)
             }
+
+            "psp" -> {
+                // Minimal portable handheld silhouette (PSP/PPSSPP)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = size * 0.11f
+                canvas.drawRoundRect(
+                    cx - s * 0.96f, cy - s * 0.56f,
+                    cx + s * 0.96f, cy + s * 0.56f,
+                    s * 0.42f, s * 0.42f, paint
+                )
+                // Center screen
+                canvas.drawRect(cx - s * 0.44f, cy - s * 0.30f, cx + s * 0.44f, cy + s * 0.30f, paint)
+                // Left stick & right dots
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(cx - s * 0.68f, cy, s * 0.11f, paint)
+                canvas.drawCircle(cx + s * 0.68f, cy - s * 0.16f, s * 0.065f, paint)
+                canvas.drawCircle(cx + s * 0.68f, cy + s * 0.16f, s * 0.065f, paint)
+            }
         }
     }
 

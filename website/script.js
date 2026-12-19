@@ -67,6 +67,17 @@ const MODES = {
       { k: "ZERO RECENTER", d: "Hold comfortably and tap ZERO anytime" },
     ],
   },
+  psp: {
+    title: "PSP • Classic Handheld Wireframe",
+    desc: "Ultra-clean OLED wireframe deck built for portable emulator classics and dual-stick action titles — stippled thumbsticks, pointed pentagon D-pad, and crisp △ / ○ / ✕ / □ face symbols.",
+    games: ["Handheld Emulators", "Retro Action", "Dual-Stick Classics", "Arcade Ports"],
+    keys: [
+      { k: "STIPPLED LS + RS STICKS", d: "Dual textured analog caps with smooth deadzone" },
+      { k: "PENTAGON 4-WAY D-PAD", d: "Slide-friendly diagonals for crisp combos" },
+      { k: "△ ○ ✕ □ DIAMOND", d: "Classic geometric symbols with neon press glow" },
+      { k: "L / R • TURBO [▷] • SELECT", d: "Trapezoid bumpers + one-tap fast-forward toggle" },
+    ],
+  },
 };
 
 const panel = document.getElementById("mode-panel");
@@ -75,7 +86,7 @@ const tabs = document.querySelectorAll(".mode-tab");
 function renderMode(key) {
   const m = MODES[key];
   if (!m || !panel) return;
-  const imgSrc = `screenshots/${key}.png`;
+  const imgSrc = key === "psp" ? "screenshots/psp.svg" : `screenshots/${key}.png`;
   panel.innerHTML = `
     <div>
       <h3>${m.title}</h3>
@@ -311,18 +322,7 @@ document.querySelectorAll(".icon-3d-card, .feat-card, .shot-card, .step-card").f
   });
 });
 
-// Dual App Icon Switcher Preview (updates top navbar logo live)
-const navLogoImg = document.getElementById("nav-logo-img");
-const iconCards = document.querySelectorAll(".icon-3d-card");
-iconCards.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    iconCards.forEach((c) => c.classList.remove("active"));
-    btn.classList.add("active");
-    if (navLogoImg && btn.dataset.icon) {
-      navLogoImg.src = btn.dataset.icon;
-    }
-  });
-});
+// Logo card stays locked to the single black-and-white Split X emblem
 
 // ==== Hero Real App Phone Preview Switcher ====
 const heroAppImg = document.getElementById("hero-app-img");
@@ -424,8 +424,27 @@ let dlCount = parseInt(localStorage.getItem(DL_STORAGE_KEY) || "0", 10);
 if (Number.isNaN(dlCount) || dlCount < 0) dlCount = 0;
 updateDlCountUi(dlCount);
 
+// Core-Ready Download Sound Effect + Neon Energy Pulse
+const coreReadyAudio = new Audio("audio/core-ready.mp3");
+coreReadyAudio.preload = "auto";
+coreReadyAudio.volume = 0.85;
+const coreFlashEl = document.getElementById("core-flash");
+
+function triggerCoreReadyFx() {
+  try {
+    coreReadyAudio.currentTime = 0;
+    coreReadyAudio.play().catch(() => {});
+  } catch {}
+  if (coreFlashEl) {
+    coreFlashEl.classList.remove("flash");
+    void coreFlashEl.offsetWidth;
+    coreFlashEl.classList.add("flash");
+  }
+}
+
 document.querySelectorAll(".apk-dl-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
+    triggerCoreReadyFx();
     dlCount += 1;
     localStorage.setItem(DL_STORAGE_KEY, String(dlCount));
     updateDlCountUi(dlCount);

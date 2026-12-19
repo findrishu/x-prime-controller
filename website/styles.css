@@ -1,16 +1,16 @@
 /* X-PRIME — OLED Black Cyber-Xbox × Mecha Landing Page */
 :root {
   --bg: #000000;
-  --surface: #0a0b0f;
-  --surface-2: #12141b;
-  --border: #202430;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --green: #4ade80;
-  --blue: #4d7cff;
-  --cyan: #38bdf8;
-  --orange: #fb923c;
-  --red: #f87171;
+  --surface: #050a05;
+  --surface-2: #0a140a;
+  --border: #173318;
+  --text: #f3fff4;
+  --muted: #8fb392;
+  --green: #00ff41;
+  --blue: #00c832;
+  --cyan: #76ff03;
+  --orange: #5cff1f;
+  --red: #00ff41;
   --font-display: "Orbitron", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
@@ -43,22 +43,58 @@ body {
   display: block;
   width: 0%;
   height: 100%;
-  background: linear-gradient(90deg, #4ade80, #38bdf8, #4d7cff);
-  box-shadow: 0 0 12px rgba(77, 124, 255, 0.75);
+  background: linear-gradient(90deg, #00c832, #00ff41, #b8ff1a);
+  box-shadow: 0 0 16px rgba(0, 255, 65, 0.9);
 }
 .bg-grid {
   position: fixed;
   inset: -40px;
   background-image:
-    linear-gradient(rgba(77, 124, 255, 0.065) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(226, 232, 240, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+    linear-gradient(rgba(0, 255, 65, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 65, 0.06) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 82% 72% at 50% 35%, #000 35%, transparent 100%);
   transform-origin: center top;
   pointer-events: none;
   z-index: -2;
   will-change: transform;
 }
+
+.bg-hex {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(0, 255, 65, 0.08) 0%, transparent 45%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 255, 65, 0.025) 0px,
+      rgba(0, 255, 65, 0.025) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+}
+
+.core-flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 120;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(118, 255, 3, 0.55) 0%, rgba(0, 255, 65, 0.25) 36%, transparent 72%);
+}
+.core-flash-overlay.flash {
+  animation: coreBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes coreBurst {
+  0% { opacity: 0; transform: scale(0.75); }
+  22% { opacity: 0.92; transform: scale(1.0); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+.bg-glow-green { top: -160px; left: -120px; background: #00ff41; opacity: 0.16; }
+.bg-glow-blue { top: 60px; right: -140px; background: #76ff03; opacity: 0.12; }
 
 .bg-glow {
   position: fixed;
@@ -70,9 +106,6 @@ body {
   pointer-events: none;
   z-index: -1;
 }
-.bg-glow-green { top: -160px; left: -120px; background: var(--green); }
-.bg-glow-blue { top: 80px; right: -160px; background: var(--blue); }
-
 .container {
   width: min(1160px, 92%);
   margin: 0 auto;
@@ -107,8 +140,8 @@ body {
   border-radius: 10px;
   object-fit: cover;
   display: block;
-  border: 1px solid rgba(96, 165, 250, 0.45);
-  box-shadow: 0 0 14px rgba(77, 124, 255, 0.25);
+  border: 1px solid rgba(132, 230, 0, 0.5);
+  box-shadow: 0 0 14px rgba(118, 185, 0, 0.28);
 }
 .brand-mark svg { width: 32px; height: 32px; display: block; }
 .brand-name {
@@ -150,13 +183,13 @@ body {
 }
 .btn-sm { padding: 9px 16px; font-size: 0.72rem; }
 .btn-primary {
-  background: linear-gradient(135deg, #4ade80, #22c55e);
-  color: #041108;
-  box-shadow: 0 0 26px rgba(74, 222, 128, 0.28);
+  background: linear-gradient(135deg, #76ff03, #00ff41);
+  color: #020d03;
+  box-shadow: 0 0 28px rgba(0, 255, 65, 0.36);
 }
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 36px rgba(74, 222, 128, 0.48);
+  box-shadow: 0 0 42px rgba(0, 255, 65, 0.65);
 }
 .btn-ghost {
   background: var(--surface-2);
@@ -182,8 +215,8 @@ body {
   gap: 9px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.07);
+  border: 1px solid rgba(132, 230, 0, 0.42);
+  background: rgba(118, 185, 0, 0.09);
   color: var(--green);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -211,10 +244,11 @@ body {
   margin-bottom: 20px;
 }
 .accent-gradient {
-  background: linear-gradient(90deg, #4ade80 0%, #38bdf8 55%, #4d7cff 100%);
+  background: linear-gradient(90deg, #00ff41 0%, #76ff03 52%, #d4ff70 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 0 18px rgba(0, 255, 65, 0.28));
 }
 .hero-sub {
   color: var(--muted);
@@ -346,9 +380,47 @@ body {
   color: var(--muted);
 }
 
-/* Interactive 3D Hero Console Stage */
+/* Interactive 3D Hero Console Stage + Rotating Alien Energy Core Dial */
 .hero-stage {
   perspective: 1400px;
+  position: relative;
+}
+.core-dial {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(560px, 118%);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 26px rgba(0, 255, 65, 0.25));
+}
+.core-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.core-dial-outer {
+  animation: dialSpinCW 28s linear infinite;
+}
+.core-dial-inner {
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  animation: dialSpinCCW 19s linear infinite;
+}
+@keyframes dialSpinCW {
+  to { transform: rotate(360deg); }
+}
+@keyframes dialSpinCCW {
+  to { transform: rotate(-360deg); }
+}
+.hero-stage .phone-mockup {
+  position: relative;
+  z-index: 1;
 }
 .console-frame {
   background: linear-gradient(160deg, #0c0e15, #030305);
@@ -360,8 +432,8 @@ body {
   transition: transform 0.16s ease-out, box-shadow 0.25s ease;
   box-shadow:
     0 34px 80px rgba(0, 0, 0, 0.90),
-    0 0 0 1px rgba(96, 165, 250, 0.12) inset,
-    0 0 42px rgba(77, 124, 255, 0.10);
+    0 0 0 1px rgba(132, 230, 0, 0.16) inset,
+    0 0 42px rgba(118, 185, 0, 0.14);
   position: relative;
   will-change: transform;
 }
@@ -463,18 +535,18 @@ body {
 }
 .xp-wifi-container input:checked + .xp-wifi-button {
   box-shadow: inset -2px -2px 0 #5e5e5e, inset 2px 2px 0 #1c1c1c;
-  border: 3px solid rgba(77, 124, 255, 0.35);
+  border: 3px solid rgba(132, 230, 0, 0.45);
   animation: xpAnimeBorder 0.3s linear alternate-reverse infinite;
 }
 .xp-wifi-container input:checked + .xp-wifi-button .xp-wifi-icon svg {
-  fill: rgb(77, 124, 255);
+  fill: #92e000;
   animation: xpAnimeFill 0.3s linear alternate-reverse infinite;
 }
 @keyframes xpAnimeFill {
-  to { fill: rgba(77, 124, 255, 0.642); }
+  to { fill: rgba(146, 224, 0, 0.65); }
 }
 @keyframes xpAnimeBorder {
-  to { border-color: rgba(77, 124, 255, 0.14); }
+  to { border-color: rgba(132, 230, 0, 0.16); }
 }
 
 /* Interactive Mini Deck */
@@ -573,8 +645,8 @@ body {
   border: 1px solid #353b4d;
   box-shadow:
     0 36px 86px rgba(0, 0, 0, 0.94),
-    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
-    0 0 48px rgba(77, 124, 255, 0.16);
+    0 0 0 1px rgba(132, 230, 0, 0.12) inset,
+    0 0 48px rgba(118, 185, 0, 0.22);
 }
 .phone-bezel {
   position: relative;
@@ -616,7 +688,7 @@ body {
 .phone-glare {
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 42%, rgba(77, 124, 255, 0.05) 100%);
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 42%, rgba(132, 230, 0, 0.08) 100%);
   pointer-events: none;
 }
 .phone-bar {
@@ -643,12 +715,15 @@ body {
   transition: all 0.16s ease;
 }
 .hp-pill:hover { color: #fff; border-color: #475569; }
-.hp-pill.active {
-  background: linear-gradient(135deg, #4ade80, #22c55e);
-  color: #041108;
-  border-color: #4ade80;
-  box-shadow: 0 0 16px rgba(74, 222, 128, 0.32);
+.hp-pill.active,
+.mode-tab.active,
+.reel-dot.active {
+  background: linear-gradient(135deg, #76ff03, #00ff41);
+  color: #020d03;
+  border-color: #76ff03;
+  box-shadow: 0 0 20px rgba(0, 255, 65, 0.45);
 }
+.reel-dot.active span { color: #020d03; }
 .phone-telemetry {
   margin-top: 10px;
   padding-top: 10px;
@@ -763,8 +838,8 @@ body {
   color: var(--green);
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(74, 222, 128, 0.12);
-  border: 1px solid rgba(74, 222, 128, 0.4);
+  background: rgba(118, 185, 0, 0.14);
+  border: 1px solid rgba(132, 230, 0, 0.45);
   margin-bottom: 14px;
 }
 .reel-copy h2 {
@@ -797,7 +872,7 @@ body {
 .reel-rail-fill {
   width: 100%;
   height: 25%;
-  background: linear-gradient(180deg, #4ade80, #38bdf8, #4d7cff);
+  background: linear-gradient(180deg, #d4ff70, #00ff41, #00a828);
   border-radius: inherit;
   transition: height 0.12s linear;
 }
@@ -825,11 +900,11 @@ body {
   color: var(--cyan);
 }
 .reel-dot.active {
-  background: rgba(255, 255, 255, 0.95);
-  color: #050608;
-  border-color: #fff;
+  background: linear-gradient(135deg, #92e000, #76b900);
+  color: #050a00;
+  border-color: #92e000;
 }
-.reel-dot.active span { color: #2563eb; }
+.reel-dot.active span { color: #050a00; }
 
 /* Scroll reveal 3D perspective utility */
 .reveal,
@@ -846,7 +921,7 @@ body {
   transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
 }
 
-/* Dual / Solo 3D Icon Showcase */
+/* Solo 3D Icon Showcase */
 .icon-solo {
   display: flex;
   justify-content: center;
@@ -883,16 +958,60 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 30%), rgba(96, 165, 250, 0.22), transparent 65%);
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 30%), rgba(132, 230, 0, 0.24), transparent 65%);
   opacity: 0;
   transition: opacity 0.25s;
   pointer-events: none;
 }
 .icon-3d-card:hover::after { opacity: 1; }
 .icon-3d-card.active {
-  border-color: rgba(96, 165, 250, 0.78);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 34px rgba(77, 124, 255, 0.24);
+  border-color: rgba(132, 230, 0, 0.78);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(118, 185, 0, 0.28);
 }
+/* Armored alien-core chamfered corners + glowing energy rail */
+.stat-chip,
+.mode-panel,
+.feat-card,
+.mp-banner,
+.step-card {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  border-color: rgba(0, 255, 65, 0.22);
+}
+.feat-card,
+.step-card {
+  background: linear-gradient(165deg, #071208 0%, #030603 100%);
+  border-top: 2px solid rgba(0, 255, 65, 0.45);
+}
+.stat-chip {
+  background: linear-gradient(160deg, #08150a, #030703);
+  border-top: 2px solid rgba(0, 255, 65, 0.55);
+}
+.icon-orb-core {
+  position: relative;
+  width: 178px;
+  height: 178px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateZ(34px);
+}
+.icon-dial-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(0, 255, 65, 0.72);
+  box-shadow: 0 0 28px rgba(0, 255, 65, 0.28), inset 0 0 18px rgba(0, 255, 65, 0.14);
+  animation: dialSpinCW 16s linear infinite;
+}
+.icon-orb-core .icon-orb-wrap {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 2px solid rgba(118, 255, 3, 0.75);
+  box-shadow: 0 0 36px rgba(0, 255, 65, 0.35);
+  transform: none;
+}
+
 .icon-orb-wrap {
   width: 148px;
   height: 148px;
@@ -997,10 +1116,10 @@ body {
 }
 .mode-tab:hover { color: var(--text); border-color: #3a4256; }
 .mode-tab.active {
-  background: linear-gradient(135deg, #4ade80, #22c55e);
-  color: #041108;
+  background: linear-gradient(135deg, #92e000, #76b900);
+  color: #050a00;
   border-color: var(--green);
-  box-shadow: 0 0 22px rgba(74, 222, 128, 0.25);
+  box-shadow: 0 0 22px rgba(132, 230, 0, 0.30);
 }
 
 .mode-panel {
@@ -1019,13 +1138,13 @@ body {
   overflow: hidden;
   border: 1px solid #262c3d;
   background: #030406;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(74, 222, 128, 0.08) inset;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(132, 230, 0, 0.14) inset;
   cursor: zoom-in;
   transition: transform 0.2s, border-color 0.2s;
 }
 .mode-shot:hover {
   transform: translateY(-2px);
-  border-color: rgba(74, 222, 128, 0.55);
+  border-color: rgba(132, 230, 0, 0.65);
 }
 .mode-shot img {
   display: block;
@@ -1049,8 +1168,8 @@ body {
 }
 .shot-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(77, 124, 255, 0.6);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75), 0 0 26px rgba(77, 124, 255, 0.14);
+  border-color: rgba(132, 230, 0, 0.68);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75), 0 0 28px rgba(118, 185, 0, 0.20);
 }
 .shot-wide { grid-column: 1 / -1; max-width: 780px; margin: 0 auto; width: 100%; }
 .shot-frame {
@@ -1144,9 +1263,9 @@ body {
   font-size: 0.72rem;
   padding: 5px 10px;
   border-radius: 8px;
-  background: rgba(77, 124, 255, 0.12);
-  border: 1px solid rgba(77, 124, 255, 0.3);
-  color: #93c5fd;
+  background: rgba(118, 185, 0, 0.14);
+  border: 1px solid rgba(132, 230, 0, 0.38);
+  color: #b8ff1a;
 }
 .mode-keys {
   display: grid;
@@ -1200,11 +1319,11 @@ body {
   background: #12151d;
   border: 1px solid #252b3b;
 }
-.feat-red { color: var(--red); }
-.feat-blue { color: var(--blue); }
+.feat-red { color: var(--green); }
+.feat-blue { color: var(--green); }
 .feat-green { color: var(--green); }
-.feat-orange { color: var(--orange); }
-.feat-purple { color: #c084fc; }
+.feat-orange { color: var(--green); }
+.feat-purple { color: var(--green); }
 .feat-cyan { color: var(--cyan); }
 .feat-card h3 {
   font-family: var(--font-display);
@@ -1223,8 +1342,8 @@ code {
 
 /* Multiplayer Banner */
 .mp-banner {
-  background: linear-gradient(135deg, rgba(74, 222, 128, 0.08), rgba(77, 124, 255, 0.08));
-  border: 1px solid #283145;
+  background: linear-gradient(135deg, rgba(118, 185, 0, 0.12), rgba(168, 255, 26, 0.05));
+  border: 1px solid rgba(132, 230, 0, 0.28);
   border-radius: 22px;
   padding: 36px;
   display: grid;
@@ -1253,8 +1372,8 @@ code {
   align-items: center;
 }
 .mp-active {
-  border-color: rgba(74, 222, 128, 0.55);
-  box-shadow: 0 0 22px rgba(74, 222, 128, 0.12);
+  border-color: rgba(132, 230, 0, 0.62);
+  box-shadow: 0 0 24px rgba(118, 185, 0, 0.18);
 }
 .slot-id {
   font-family: var(--font-display);
@@ -1425,12 +1544,23 @@ code {
     transform: translateY(0);
   }
   .bg-grid { will-change: auto; transform: none !important; }
+  .core-dial { width: 320px; opacity: 0.42; filter: none; }
   .mode-panel { padding: 22px; }
   .mp-banner { padding: 26px 20px; }
 }
 
 @media (max-width: 600px) {
-  .container { width: 92%; }
+  .bg-glow {
+  position: fixed;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  filter: blur(130px);
+  opacity: 0.16;
+  pointer-events: none;
+  z-index: -1;
+}
+.container { width: 92%; }
   .nav-inner { height: 62px; }
   .nav-links { top: 62px; }
   .nav-cta { display: none; }
@@ -1473,7 +1603,51 @@ code {
   .section-head { margin-bottom: 26px; }
   .icon-duo { grid-template-columns: 1fr; gap: 16px; }
   .icon-3d-card { padding: 22px 16px 18px; }
-  .icon-orb-wrap { width: 120px; height: 120px; border-radius: 26px; }
+  /* Armored alien-core chamfered corners + glowing energy rail */
+.stat-chip,
+.mode-panel,
+.feat-card,
+.mp-banner,
+.step-card {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  border-color: rgba(0, 255, 65, 0.22);
+}
+.feat-card,
+.step-card {
+  background: linear-gradient(165deg, #071208 0%, #030603 100%);
+  border-top: 2px solid rgba(0, 255, 65, 0.45);
+}
+.stat-chip {
+  background: linear-gradient(160deg, #08150a, #030703);
+  border-top: 2px solid rgba(0, 255, 65, 0.55);
+}
+.icon-orb-core {
+  position: relative;
+  width: 178px;
+  height: 178px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateZ(34px);
+}
+.icon-dial-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(0, 255, 65, 0.72);
+  box-shadow: 0 0 28px rgba(0, 255, 65, 0.28), inset 0 0 18px rgba(0, 255, 65, 0.14);
+  animation: dialSpinCW 16s linear infinite;
+}
+.icon-orb-core .icon-orb-wrap {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 2px solid rgba(118, 255, 3, 0.75);
+  box-shadow: 0 0 36px rgba(0, 255, 65, 0.35);
+  transform: none;
+}
+
+.icon-orb-wrap { width: 120px; height: 120px; border-radius: 26px; }
 
   .mode-tabs {
     flex-wrap: nowrap;
