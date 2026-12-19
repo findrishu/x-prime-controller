@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>X-PRIME — Turn Your Phone Into a Pro Xbox & PC Controller</title>
+  <title>X-PRIME — Turn Your Phone Into a Pro PC Controller</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none'%3E%3Cpath d='M18 2L32 9.5V26.5L18 34L4 26.5V9.5L18 2Z' stroke='%23E2E8F0' stroke-width='2' fill='%23111318'/%3E%3Cpath d='M6 12V24M30 12V24' stroke='%2360A5FA' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M11 11L18 18L25 11M11 25L18 18L25 25' stroke='%23F1F5F9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='18' cy='18' r='2.5' fill='%23E0F2FE' stroke='%2360A5FA' stroke-width='1.2'/%3E%3C/svg%3E" />
-  <meta name="description" content="X-PRIME transforms up to 4 Android phones into ultra-low-latency 3D Xbox & Keyboard/Mouse PC game controllers over USB or Wi-Fi. 6 gaming modes, live recoil haptics, P1–P4 multiplayer." />
+  <meta name="description" content="X-PRIME transforms up to 4 Android phones into ultra-low-latency glossy 3D PC game controllers over USB or Wi-Fi. 6 gaming modes, live recoil haptics, P1–P4 multiplayer." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
@@ -32,6 +32,7 @@
       </a>
 
       <nav class="nav-links">
+        <a href="#showcase">Showcase</a>
         <a href="#modes">Modes</a>
         <a href="#gallery">Screenshots</a>
         <a href="#features">Tech</a>
@@ -59,37 +60,21 @@
         </h1>
 
         <p class="hero-sub">
-          Ultra-low-latency Android PC controller built with rounded-square 3D Xbox tactile buttons,
+          Ultra-low-latency Android PC controller forged with glossy piano-black 3D tactile buttons,
           <strong>6 pro gaming modes</strong>, continuous live <strong>FIRE recoil haptics</strong>,
           gravity-vector flight physics, and instant <strong>P1–P4 multiplayer</strong>.
         </p>
 
         <div class="hero-actions">
-          <a href="#setup" class="btn btn-primary">
-            <span>INSTALL APK &amp; PC SERVER</span>
-          </a>
-          <a href="#modes" class="btn btn-ghost">
-            <span>EXPLORE 6 MODES</span>
-          </a>
+          <a href="#setup" class="btn btn-primary"><span>INSTALL APK &amp; PC SERVER</span></a>
+          <a href="#showcase" class="btn btn-ghost"><span>SCROLL EXPERIENCE ↓</span></a>
         </div>
 
         <div class="stats-row">
-          <div class="stat-chip">
-            <strong>&lt;3ms</strong>
-            <span>USB Direct Latency</span>
-          </div>
-          <div class="stat-chip">
-            <strong>90 Hz</strong>
-            <span>Live Polling Rate</span>
-          </div>
-          <div class="stat-chip">
-            <strong>6</strong>
-            <span>Pro Game Modes</span>
-          </div>
-          <div class="stat-chip">
-            <strong>P1–P4</strong>
-            <span>Multi-Player Slots</span>
-          </div>
+          <div class="stat-chip"><strong>&lt;3ms</strong><span>USB Direct Latency</span></div>
+          <div class="stat-chip"><strong>90 Hz</strong><span>Live Polling Rate</span></div>
+          <div class="stat-chip"><strong>6</strong><span>Pro Game Modes</span></div>
+          <div class="stat-chip"><strong>P1–P4</strong><span>Multi-Player Slots</span></div>
         </div>
       </div>
 
@@ -121,7 +106,6 @@
             <div class="console-badge">TRY THE BUTTONS</div>
           </div>
 
-          <!-- Interactive Mini Controller Pad -->
           <div class="mini-deck">
             <div class="mini-left">
               <div class="sq-key sq-sm" data-key="BOOST" data-accent="orange">BOOST</div>
@@ -140,7 +124,7 @@
             </div>
           </div>
 
-          <div class="console-telemetry" id="console-telemetry">
+          <div class="console-telemetry">
             <span class="mono">STATUS: READY</span>
             <span class="mono" id="last-input">INPUT: —</span>
           </div>
@@ -148,30 +132,64 @@
       </div>
     </section>
 
-    <!-- 6-Mode Interactive Switcher -->
-    <section id="modes" class="section container">
-      <div class="section-head">
-        <span class="eyebrow">6 DEDICATED LOADOUTS</span>
-        <h2>One App. Every Game Genre.</h2>
-        <p>Switch instantly from fighter jets to Tekken combos, Forza drift physics, or GTA V firefights.</p>
-      </div>
+    <!-- Scroll-Driven Cinematic Video Reel -->
+    <section id="showcase" class="reel-track" aria-label="Scroll-driven gaming showcase">
+      <div class="reel-sticky">
+        <video class="reel-video active" data-chapter="0" src="videos/fps.mp4" autoplay muted loop playsinline preload="auto"></video>
+        <video class="reel-video" data-chapter="1" src="videos/flight.mp4" autoplay muted loop playsinline preload="auto"></video>
+        <video class="reel-video" data-chapter="2" src="videos/racing.mp4" autoplay muted loop playsinline preload="auto"></video>
+        <video class="reel-video" data-chapter="3" src="videos/fighter.mp4" autoplay muted loop playsinline preload="auto"></video>
 
-      <div class="mode-tabs" role="tablist">
-        <button class="mode-tab active" data-mode="act" role="tab">ACT • GTA/COD</button>
-        <button class="mode-tab" data-mode="kbm" role="tab">KBM • VIPER 11</button>
-        <button class="mode-tab" data-mode="fly" role="tab">FLY • GYRO</button>
-        <button class="mode-tab" data-mode="fight" role="tab">FIGHT • TEKKEN</button>
-        <button class="mode-tab" data-mode="pad" role="tab">PAD • XBOX</button>
-        <button class="mode-tab" data-mode="race" role="tab">RACE • STEER</button>
-      </div>
+        <div class="reel-vignette" aria-hidden="true"></div>
 
-      <div class="mode-panel" id="mode-panel">
-        <!-- Populated dynamically by script.js -->
+        <div class="reel-hud container">
+          <div class="reel-top">
+            <span class="reel-eyebrow">SCROLL TO TRANSFORM</span>
+            <span class="reel-counter mono" id="reel-counter">01 / 04</span>
+          </div>
+
+          <div class="reel-copy">
+            <span class="reel-mode-tag" id="reel-mode-tag">ACT MODE • TACTICAL FPS</span>
+            <h2 id="reel-title">Hold FIRE. Feel Every Round.</h2>
+            <p id="reel-desc">Continuous hardware recoil vibration, hold-and-drag aiming, ADS scope lock, and instant reload right under your thumb.</p>
+          </div>
+
+          <div class="reel-rail" aria-hidden="true">
+            <div class="reel-rail-fill" id="reel-rail-fill"></div>
+          </div>
+
+          <div class="reel-dots">
+            <button class="reel-dot active" data-jump="0"><span>01</span> FPS</button>
+            <button class="reel-dot" data-jump="1"><span>02</span> FLIGHT</button>
+            <button class="reel-dot" data-jump="2"><span>03</span> RACING</button>
+            <button class="reel-dot" data-jump="3"><span>04</span> FIGHTER</button>
+          </div>
+        </div>
       </div>
     </section>
 
+    <!-- 6-Mode Interactive Switcher -->
+    <section id="modes" class="section container reveal">
+      <div class="section-head">
+        <span class="eyebrow">6 DEDICATED LOADOUTS</span>
+        <h2>One App. Every Genre.</h2>
+        <p>Switch instantly from fighter jets to arena combos, track drift physics, or open-world firefights.</p>
+      </div>
+
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="act" role="tab">ACT • SHOOTER</button>
+        <button class="mode-tab" data-mode="kbm" role="tab">KBM • VEHICLE</button>
+        <button class="mode-tab" data-mode="fly" role="tab">FLY • GYRO</button>
+        <button class="mode-tab" data-mode="fight" role="tab">FIGHT • ARCADE</button>
+        <button class="mode-tab" data-mode="pad" role="tab">PAD • CLASSIC</button>
+        <button class="mode-tab" data-mode="race" role="tab">RACE • STEER</button>
+      </div>
+
+      <div class="mode-panel" id="mode-panel"></div>
+    </section>
+
     <!-- Live Device Screenshots Gallery -->
-    <section id="gallery" class="section container">
+    <section id="gallery" class="section container reveal">
       <div class="section-head">
         <span class="eyebrow">REAL DEVICE CAPTURES</span>
         <h2>Live UI Screenshots</h2>
@@ -179,25 +197,25 @@
       </div>
 
       <div class="gallery-grid">
-        <figure class="shot-card shot-featured" data-zoom="screenshots/act.png" data-caption="ACT Mode — GTA V, RDR2 & Call of Duty (Hold-and-drag FIRE, ADS, OK/ENTER)">
+        <figure class="shot-card" data-zoom="screenshots/act.png" data-caption="ACT Mode — Action, Open World & Tactical Shooter (Hold-and-drag FIRE, ADS, OK/ENTER)">
           <div class="shot-frame"><img src="screenshots/act.png" alt="X-PRIME ACT Mode screenshot" loading="lazy" /></div>
-          <figcaption><strong>ACT • GTA V / RDR2 / COD</strong><span>Dead-center bar • OK/ENTER • Recoil FIRE</span></figcaption>
+          <figcaption><strong>ACT • Open World &amp; FPS</strong><span>Dead-center bar • OK/ENTER • Recoil FIRE</span></figcaption>
         </figure>
-        <figure class="shot-card shot-featured" data-zoom="screenshots/kbm.png" data-caption="KBM Mode — VIPER 11 & Vehicles (Grouped clusters, BOOST lock, sharp missile & fire icons)">
+        <figure class="shot-card" data-zoom="screenshots/kbm.png" data-caption="KBM Mode — Air Combat & Vehicles (Grouped clusters, BOOST lock, missile & fire icons)">
           <div class="shot-frame"><img src="screenshots/kbm.png" alt="X-PRIME KBM Mode screenshot" loading="lazy" /></div>
-          <figcaption><strong>KBM • VIPER 11 / Vehicles</strong><span>BOOST lock • 0.4s safe EJECT • OK/ENTER</span></figcaption>
+          <figcaption><strong>KBM • Vehicles &amp; Jets</strong><span>BOOST lock • 0.4s safe EJECT • OK/ENTER</span></figcaption>
         </figure>
         <figure class="shot-card" data-zoom="screenshots/fly.png" data-caption="FLY Mode — Gravity-Vector Flight Yoke (1€ Filter, Artificial Horizon, MAX 100%)">
           <div class="shot-frame"><img src="screenshots/fly.png" alt="X-PRIME FLY Mode screenshot" loading="lazy" /></div>
           <figcaption><strong>FLY • Gravity Yoke</strong><span>1€ Filter • MAX 100% • Tilt Debug</span></figcaption>
         </figure>
-        <figure class="shot-card" data-zoom="screenshots/fight.png" data-caption="FIGHT Mode — Tekken Arcade Deck (KB•TK toggle, 2×2 limbs, HEAT/RAGE & combos)">
+        <figure class="shot-card" data-zoom="screenshots/fight.png" data-caption="FIGHT Mode — Arcade Fighter Deck (KB toggle, 2×2 limbs, HEAT/RAGE & combos)">
           <div class="shot-frame"><img src="screenshots/fight.png" alt="X-PRIME FIGHT Mode screenshot" loading="lazy" /></div>
-          <figcaption><strong>FIGHT • Tekken</strong><span>KB•TK • 1+2 / 3+4 / HEAT / RAGE</span></figcaption>
+          <figcaption><strong>FIGHT • Arcade</strong><span>KB • 1+2 / 3+4 / HEAT / RAGE</span></figcaption>
         </figure>
-        <figure class="shot-card" data-zoom="screenshots/pad.png" data-caption="PAD Mode — Xbox Series 3D Gamepad (Expo sticks, rounded-square ABXY, analog triggers)">
+        <figure class="shot-card" data-zoom="screenshots/pad.png" data-caption="PAD Mode — Glossy 3D Gamepad (Expo sticks, rounded-square face buttons, analog triggers)">
           <div class="shot-frame"><img src="screenshots/pad.png" alt="X-PRIME PAD Mode screenshot" loading="lazy" /></div>
-          <figcaption><strong>PAD • Xbox 3D</strong><span>Expo RS/LS • Analog LT/RT</span></figcaption>
+          <figcaption><strong>PAD • 3D Gamepad</strong><span>Expo RS/LS • Analog LT/RT</span></figcaption>
         </figure>
         <figure class="shot-card" data-zoom="screenshots/race.png" data-caption="RACE Mode — Gyro Steering & Pedals (Degree HUD, Brake/Gas, Gears, Nitro)">
           <div class="shot-frame"><img src="screenshots/race.png" alt="X-PRIME RACE Mode screenshot" loading="lazy" /></div>
@@ -211,7 +229,7 @@
     </section>
 
     <!-- Feature Cards -->
-    <section id="features" class="section container">
+    <section id="features" class="section container reveal">
       <div class="section-head">
         <span class="eyebrow">ENGINEERED FOR ZERO LAG</span>
         <h2>Hardware-Grade Tactile Tech</h2>
@@ -226,7 +244,7 @@
         <article class="feat-card">
           <div class="feat-icon feat-blue">◈</div>
           <h3>1€ Adaptive Tilt Physics</h3>
-          <p>Pure gravity-vector tilt control eliminates gyroscope drift. Deadzone snap-to-zero keeps planes perfectly level with live Tilt Debug tuning.</p>
+          <p>Pure gravity-vector tilt control eliminates gyroscope drift. Deadzone snap-to-zero keeps wings perfectly level with live Tilt Debug tuning.</p>
         </article>
         <article class="feat-card">
           <div class="feat-icon feat-green">⚡</div>
@@ -240,48 +258,36 @@
         </article>
         <article class="feat-card">
           <div class="feat-icon feat-purple">▣</div>
-          <h3>Rounded-Square 3D Xbox UI</h3>
-          <p>Pure OLED <code>#000000</code> aesthetic with machined socket wells, specular acrylic sheen, sharp vector icons, and clean card-grouped Settings.</p>
+          <h3>Glossy Piano-Black 3D UI</h3>
+          <p>Pure OLED <code>#000000</code> aesthetic with wet-glass acrylic specular shine, glowing accent rims, sharp vector icons, and clean card-grouped Settings.</p>
         </article>
         <article class="feat-card">
           <div class="feat-icon feat-cyan">✓</div>
-          <h3>OK / ENTER Everywhere</h3>
-          <p>Instant hardware scan-code <code>ENTER</code> buttons built right into both <code>KBM</code> and <code>ACT</code> modes to confirm menus, chat, and mission prompts.</p>
+          <h3>OK / ENTER + SALUTE / LAUNCH</h3>
+          <p>Instant scan-code <code>ENTER</code> buttons across <code>KBM</code> and <code>ACT</code>, plus dedicated <code>SALUTE (I)</code> and <code>LAUNCH (T)</code> flight controls.</p>
         </article>
       </div>
     </section>
 
     <!-- Multi-Player P1-P4 Showcase -->
-    <section id="multiplayer" class="section container">
+    <section id="multiplayer" class="section container reveal">
       <div class="mp-banner">
         <div class="mp-copy">
           <span class="eyebrow">CO-OP &amp; VERSUS</span>
           <h2>Up to 4 Phones. One PC.</h2>
-          <p>Plug in or join the same Wi-Fi—X-PRIME lazily spins up real virtual Xbox 360 controllers (<strong>P1–P4</strong>) via ViGEmBus with isolated rumble and ref-counted KBM safety.</p>
+          <p>Plug in or join the same Wi-Fi—X-PRIME lazily spins up real virtual controllers (<strong>P1–P4</strong>) via ViGEmBus with isolated rumble and ref-counted KBM safety.</p>
         </div>
         <div class="mp-slots">
-          <div class="mp-slot mp-active">
-            <span class="slot-id">P1</span>
-            <span class="slot-meta">USB • 2ms</span>
-          </div>
-          <div class="mp-slot mp-active">
-            <span class="slot-id">P2</span>
-            <span class="slot-meta">Wi-Fi • 6ms</span>
-          </div>
-          <div class="mp-slot">
-            <span class="slot-id">P3</span>
-            <span class="slot-meta">Open Slot</span>
-          </div>
-          <div class="mp-slot">
-            <span class="slot-id">P4</span>
-            <span class="slot-meta">Open Slot</span>
-          </div>
+          <div class="mp-slot mp-active"><span class="slot-id">P1</span><span class="slot-meta">USB • 2ms</span></div>
+          <div class="mp-slot mp-active"><span class="slot-id">P2</span><span class="slot-meta">Wi-Fi • 6ms</span></div>
+          <div class="mp-slot"><span class="slot-id">P3</span><span class="slot-meta">Open Slot</span></div>
+          <div class="mp-slot"><span class="slot-id">P4</span><span class="slot-meta">Open Slot</span></div>
         </div>
       </div>
     </section>
 
     <!-- Setup Guide -->
-    <section id="setup" class="section container">
+    <section id="setup" class="section container reveal">
       <div class="section-head">
         <span class="eyebrow">3-STEP LAUNCH</span>
         <h2>Play in Under 60 Seconds</h2>

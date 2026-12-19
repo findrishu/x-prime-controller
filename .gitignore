@@ -21,5 +21,8 @@ __pycache__/
 Thumbs.db
 .vscode/
 
-# Large debug APKs (attach compiled APK to GitHub Releases instead)
+# Large debug APKs & local raw videos (attach to Releases / CDN)
 *.apk
+*.mp4
+Videos/
+website/videos/

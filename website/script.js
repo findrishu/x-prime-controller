@@ -1,65 +1,65 @@
-// X-PRIME interactive landing page logic
+// X-PRIME interactive landing page logic (zero trademarked game titles)
 
 const MODES = {
   act: {
-    title: "ACT • Action, Open-World & FPS",
-    desc: "Built specifically for GTA V, RDR2, Call of Duty, and third-person shooters with direct Win32 keyboard + mouse scan codes.",
-    games: ["GTA V", "RDR2", "Call of Duty", "Cyberpunk 2077", "Valorant"],
+    title: "ACT • Action, Open-World & Shooter",
+    desc: "Built for fast-paced shooters, third-person open-world titles, and action adventures with direct Win32 keyboard + mouse scan codes.",
+    games: ["Tactical FPS", "Open World", "Third-Person Shooter", "Action RPG", "Co-op Raids"],
     keys: [
       { k: "WASD STICK + SPRINT LOCK", d: "Smooth analog movement with one-tap Shift sprint" },
       { k: "FIRE (HOLD • AIM)", d: "Drag to aim while firing + live recoil haptics" },
       { k: "ADS / AIM + SCOPE LOCK", d: "Right-click fine aim with toggle lock" },
-      { k: "R / F / E / G / V / OK", d: "Reload, Car/Use, Interact, Nade, Melee & Enter" },
+      { k: "R / F / E / G / V / OK", d: "Reload, Vehicle, Interact, Grenade, Melee & Enter" },
     ],
   },
   kbm: {
-    title: "KBM • Vehicles & VIPER 11 Combat",
-    desc: "Functionally grouped engine, landing, pitch, and weapon clusters with square W/S/A/D caps, BOOST auto-lock, and safe 0.4s EJECT hold guard.",
-    games: ["VIPER 11", "War Thunder", "MSFS", "Euro Truck Sim", "All Vehicles"],
+    title: "KBM • Vehicles & Air Combat",
+    desc: "Functionally grouped engine, landing, pitch, and weapon clusters with square W/S/A/D caps, BOOST auto-lock, SALUTE (I), LAUNCH (T), and safe 0.4s EJECT guard.",
+    games: ["Air Combat", "Fighter Jets", "Flight Sim", "Heavy Trucks", "All Vehicles"],
     keys: [
       { k: "LOCK • BOOST • SLOW • BRK", d: "Full engine/brake/gear stack in one thumb arc" },
       { k: "SEEKER • LASER • ARM", d: "Aligned right over F (MSL), FLARE (X) & LOCK (Z)" },
+      { k: "SALUTE (I) • LAUNCH (T)", d: "Instant cockpit salute & deck launch buttons" },
       { k: "LOOK / MOUSE + OK/ENTER", d: "Center trackpad with L | TYPE | OK | R row" },
-      { k: "Y • EJECT (0.4s GUARD)", d: "Red safety hold bar blocks accidental exits" },
     ],
   },
   fly: {
     title: "FLY • Gravity-Vector Flight Yoke",
-    desc: "Zero-drift gravity-vector tilt steering powered by an adaptive 1€ Filter, live artificial horizon, MAX 100% throttle, and Tilt Debug dialog.",
-    games: ["VIPER 11", "DCS World", "Ace Combat", "X-Plane"],
+    desc: "Zero-drift gravity-vector tilt steering powered by an adaptive 1€ Filter, live artificial horizon, MAX 100% throttle, SALUTE (I), LAUNCH (T), and Tilt Debug dialog.",
+    games: ["Jet Dogfights", "Combat Flight", "Free Flight", "Aerobatics"],
     keys: [
       { k: "±25° → -1..+1 AXES", d: "3° auto-level deadzone snaps wings flat" },
       { k: "CALIBRATE & TILT DEBUG", d: "Live RAW/CAL/OUT readout + Invert Pitch/Roll" },
-      { k: "MAX 100% THROTTLE", d: "Instant full afterburner push button" },
+      { k: "MAX 100% • LAUNCH • SALUTE", d: "Instant afterburner & deck launch controls" },
       { k: "HOLD & DRAG FIRE", d: "Aim while firing with continuous gun vibration" },
     ],
   },
   fight: {
-    title: "FIGHT • Tekken Arcade Deck",
-    desc: "Oversized 8-way octagonal D-pad, angled 2×2 Tekken limb buttons, instant throw/stance macros, and KB•TK toggle to bypass Xbox Slot-0 issues.",
-    games: ["Tekken 8", "Tekken 7", "Street Fighter 6", "Mortal Kombat"],
+    title: "FIGHT • Arcade Fighter Deck",
+    desc: "Oversized 8-way octagonal D-pad, angled 2×2 limb buttons, instant throw/stance macros, and KB toggle to bypass phantom controller slots.",
+    games: ["3D Arena Fighter", "2D Versus", "Tag Battles", "Local PvP"],
     keys: [
       { k: "1 / 2 / 3 / 4 LIMBS", d: "Mapped directly to U / I / J / K + X / Y / A / B" },
       { k: "1+2 • 3+4 • 1+3 • 2+4", d: "One-tap grabs, throws & stance switches" },
-      { k: "HEAT (R2) • RAGE (R1)", d: "Instant Tekken 8 heat burst & rage art" },
-      { k: "KB • TK ↔ XBOX TOGGLE", d: "Works reliably even with phantom controllers" },
+      { k: "HEAT (R2) • RAGE (R1)", d: "Instant burst & super art triggers" },
+      { k: "KB ↔ PAD TOGGLE", d: "Works reliably even with phantom slots" },
     ],
   },
   pad: {
-    title: "PAD • Xbox Series 3D Gamepad",
-    desc: "Rounded-square 3D ABXY buttons, dual analog sticks with smooth expo camera curves, beveled triggers/bumpers, and PC XInput rumble feedback.",
-    games: ["FC / FIFA", "Elden Ring", "God of War", "Spider-Man", "Rocket League"],
+    title: "PAD • Glossy 3D Gamepad",
+    desc: "Rounded-square piano-black glossy face buttons, dual analog sticks with smooth expo camera curves, analog triggers/bumpers, and PC XInput rumble feedback.",
+    games: ["Sports", "Souls-Like", "Action Adventure", "Platformers", "Vehicle Arena"],
     keys: [
       { k: "LS / RS EXPO CURVES", d: "Adjustable right-stick camera speed (0.55x default)" },
       { k: "ANALOG LT / RT", d: "Smooth pressure-filled trigger bars" },
       { k: "PAD → ALL GAMES (KBM)", d: "Optional mirror toggle for web games" },
-      { k: "GAME RUMBLE", d: "Real-time Xbox vibration relayed to phone" },
+      { k: "GAME RUMBLE", d: "Real-time controller vibration relayed to phone" },
     ],
   },
   race: {
     title: "RACE • Gyro Steering & Pedals",
     desc: "1€ filtered tilt steering gauge with analog metallic Brake (LT) & Gas (RT) pedals, manual gears, handbrake, and nitro boost.",
-    games: ["Forza Horizon 5", "F1 24", "Assetto Corsa", "Need for Speed"],
+    games: ["Sim Racing", "Open-World Drift", "Formula Track", "Street Racing"],
     keys: [
       { k: "GRAVITY STEERING", d: "Silky zero-drift wheel gauge with degree HUD" },
       { k: "ANALOG GAS / BRAKE", d: "Slide vertically for smooth throttle modulation" },
@@ -114,6 +114,97 @@ tabs.forEach((tab) => {
 });
 renderMode("act");
 
+// ==== Scroll-Driven Cinematic Video Reel ====
+const CHAPTERS = [
+  {
+    tag: "ACT MODE • TACTICAL FPS",
+    title: "Hold FIRE. Feel Every Round.",
+    desc: "Continuous hardware recoil vibration, hold-and-drag aiming, ADS scope lock, and instant reload right under your thumb.",
+  },
+  {
+    tag: "FLY & KBM • AIR COMBAT",
+    title: "Command The Sky.",
+    desc: "Zero-drift gravity-vector flight yoke, 1€ adaptive smoothing, MAX 100% throttle, SALUTE (I), LAUNCH (T), and sharp rocket controls.",
+  },
+  {
+    tag: "RACE MODE • SIM DRIVING",
+    title: "Carve Every Corner.",
+    desc: "Tilt-wheel precision steering with degree HUD, analog metallic Brake & Gas pedals, manual shifts, drift handbrake, and nitro.",
+  },
+  {
+    tag: "FIGHT MODE • ARCADE MELEE",
+    title: "Strike With Zero Delay.",
+    desc: "Oversized 8-way arcade D-pad, angled 2×2 limb buttons, one-tap throws, HEAT & RAGE triggers, and ultra-low 2ms USB input.",
+  },
+];
+
+const reelTrack = document.getElementById("showcase");
+const reelVideos = document.querySelectorAll(".reel-video");
+const reelDots = document.querySelectorAll(".reel-dot");
+const reelCounter = document.getElementById("reel-counter");
+const reelTag = document.getElementById("reel-mode-tag");
+const reelTitle = document.getElementById("reel-title");
+const reelDesc = document.getElementById("reel-desc");
+const reelFill = document.getElementById("reel-rail-fill");
+let activeChapter = 0;
+
+function setChapter(idx) {
+  if (idx === activeChapter || !CHAPTERS[idx]) return;
+  activeChapter = idx;
+  reelVideos.forEach((v, i) => v.classList.toggle("active", i === idx));
+  reelDots.forEach((d, i) => d.classList.toggle("active", i === idx));
+  const c = CHAPTERS[idx];
+  if (reelCounter) reelCounter.textContent = `0${idx + 1} / 0${CHAPTERS.length}`;
+  if (reelTag) reelTag.textContent = c.tag;
+  if (reelTitle) reelTitle.textContent = c.title;
+  if (reelDesc) reelDesc.textContent = c.desc;
+}
+
+function updateReelScroll() {
+  if (!reelTrack) return;
+  const rect = reelTrack.getBoundingClientRect();
+  const maxScroll = Math.max(1, reelTrack.offsetHeight - window.innerHeight);
+  const progress = Math.min(1, Math.max(0, -rect.top / maxScroll));
+  const idx = Math.min(CHAPTERS.length - 1, Math.floor(progress * CHAPTERS.length));
+  setChapter(idx);
+  if (reelFill) reelFill.style.height = `${Math.max(8, progress * 100)}%`;
+
+  // Subtle parallax zoom on active video as user scrolls through each chapter
+  const segProgress = (progress * CHAPTERS.length) % 1;
+  const activeVid = reelVideos[activeChapter];
+  if (activeVid) {
+    const scale = 1.09 - segProgress * 0.09;
+    activeVid.style.transform = `scale(${scale.toFixed(3)})`;
+  }
+}
+
+window.addEventListener("scroll", () => requestAnimationFrame(updateReelScroll), { passive: true });
+updateReelScroll();
+
+reelDots.forEach((dot) => {
+  dot.addEventListener("click", () => {
+    if (!reelTrack) return;
+    const idx = Number(dot.dataset.jump || 0);
+    const maxScroll = Math.max(1, reelTrack.offsetHeight - window.innerHeight);
+    const targetY = reelTrack.offsetTop + (idx + 0.12) * (maxScroll / CHAPTERS.length);
+    window.scrollTo({ top: targetY, behavior: "smooth" });
+  });
+});
+
+// Scroll Reveal for page sections
+const revealObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  },
+  { threshold: 0.12 }
+);
+document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+
 // Interactive Wi-Fi Switch simulation
 const wifiToggle = document.getElementById("xp-wifi-checkbox");
 const connPill = document.getElementById("conn-pill");
@@ -127,12 +218,7 @@ wifiToggle?.addEventListener("change", () => {
 // Interactive Mini Controller Deck
 const frame = document.querySelector(".console-frame");
 const lastInput = document.getElementById("last-input");
-const fireBtn = document.querySelector(".sq-fire");
 let recoilTimer = null;
-
-function setInputReadout(label) {
-  if (lastInput) lastInput.textContent = `INPUT: ${label}`;
-}
 
 document.querySelectorAll(".sq-key").forEach((btn) => {
   const key = btn.dataset.key || btn.textContent.trim();
@@ -140,7 +226,7 @@ document.querySelectorAll(".sq-key").forEach((btn) => {
 
   const press = () => {
     btn.classList.add("pressed");
-    setInputReadout(key);
+    if (lastInput) lastInput.textContent = `INPUT: ${key}`;
     if (isFire && !recoilTimer) {
       recoilTimer = setInterval(() => {
         frame?.classList.remove("shake");
@@ -157,7 +243,6 @@ document.querySelectorAll(".sq-key").forEach((btn) => {
       frame?.classList.remove("shake");
     }
   };
-
   btn.addEventListener("pointerdown", press);
   btn.addEventListener("pointerup", release);
   btn.addEventListener("pointerleave", release);
@@ -190,7 +275,6 @@ function openLightbox(src, caption) {
   lightbox.classList.add("open");
   lightbox.setAttribute("aria-hidden", "false");
 }
-
 function closeLightbox() {
   if (!lightbox) return;
   lightbox.classList.remove("open");
@@ -198,9 +282,7 @@ function closeLightbox() {
 }
 
 document.querySelectorAll(".shot-card").forEach((card) => {
-  card.addEventListener("click", () => {
-    openLightbox(card.dataset.zoom, card.dataset.caption);
-  });
+  card.addEventListener("click", () => openLightbox(card.dataset.zoom, card.dataset.caption));
 });
 lightboxClose?.addEventListener("click", closeLightbox);
 lightbox?.addEventListener("click", (e) => {
