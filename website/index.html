@@ -3,218 +3,346 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>X-PRIME — Pro PC Controller for Android</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none'%3E%3Cpath d='M18 2L32 9.5V26.5L18 34L4 26.5V9.5L18 2Z' stroke='%23E2E8F0' stroke-width='2' fill='%23111318'/%3E%3Cpath d='M11 11L18 18L25 11M11 25L18 18L25 25' stroke='%23F1F5F9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <meta name="description" content="X-PRIME turns up to 4 Android phones into ultra-low-latency glossy 3D PC game controllers over USB or Wi-Fi." />
+  <title>X-PRIME — Turn Your Phone Into a Pro PC Controller</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none'%3E%3Cpath d='M18 2L32 9.5V26.5L18 34L4 26.5V9.5L18 2Z' stroke='%23E2E8F0' stroke-width='2' fill='%23111318'/%3E%3Cpath d='M6 12V24M30 12V24' stroke='%2360A5FA' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M11 11L18 18L25 11M11 25L18 18L25 25' stroke='%23F1F5F9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='18' cy='18' r='2.5' fill='%23E0F2FE' stroke='%2360A5FA' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <meta name="description" content="X-PRIME transforms up to 4 Android phones into ultra-low-latency glossy 3D PC game controllers over USB or Wi-Fi. 6 gaming modes, live recoil haptics, P1–P4 multiplayer." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="progress-rail" aria-hidden="true"><span id="scroll-bar"></span></div>
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-bar"></span></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-green" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
 
-  <!-- Minimal Nav -->
+  <!-- Top Navigation -->
   <header class="nav">
-    <div class="wrap nav-inner">
+    <div class="container nav-inner">
       <a href="#top" class="brand">
-        <img id="nav-logo-img" src="logos/icon_split.jpg" alt="X-PRIME" />
-        <span>X-PRIME</span>
+        <span class="brand-mark" aria-hidden="true">
+          <img id="nav-logo-img" src="logos/icon_split.jpg" alt="X-PRIME logo" />
+        </span>
+        <span class="brand-name">X-<span>PRIME</span></span>
       </a>
+
       <nav class="nav-links">
-        <a href="#showcase">Reel</a>
+        <a href="#showcase">Showcase</a>
         <a href="#modes">Modes</a>
-        <a href="#specs">Specs</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#features">Tech</a>
+        <a href="#multiplayer">P1–P4</a>
         <a href="#setup">Setup</a>
       </nav>
-      <a href="#setup" class="pill-cta">Get App</a>
+
+      <a href="#setup" class="btn btn-sm btn-primary">GET X-PRIME</a>
     </div>
   </header>
 
   <main id="top">
-    <!-- Minimal Centered 3D Hero -->
-    <section class="hero wrap">
-      <p class="hero-kicker mono">USB &lt;3ms &nbsp;·&nbsp; 90 Hz &nbsp;·&nbsp; 6 Modes &nbsp;·&nbsp; P1–P4</p>
-      <h1>Your phone.<br />Forged into a pro<br /><span>PC controller.</span></h1>
-      <p class="hero-sub">Glossy piano-black 3D controls, continuous fire recoil haptics, drift-free tilt flight, and four-player wireless or wired play.</p>
-      <div class="hero-cta">
-        <a href="#setup" class="btn-solid">Download &amp; Setup</a>
-        <a href="#showcase" class="btn-line">Watch Reel</a>
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-copy">
+        <div class="pill-badge">
+          <span class="live-dot"></span>
+          <span>OLED 3D • USB &amp; WI-FI • UP TO 4 PLAYERS</span>
+        </div>
+
+        <h1 class="hero-title">
+          TRANSFORM<br />
+          YOUR PHONE INTO<br />
+          <span class="accent-gradient">X-PRIME.</span>
+        </h1>
+
+        <p class="hero-sub">
+          Ultra-low-latency Android PC controller forged with glossy piano-black 3D tactile buttons,
+          <strong>6 pro gaming modes</strong>, continuous live <strong>FIRE recoil haptics</strong>,
+          gravity-vector flight physics, and instant <strong>P1–P4 multiplayer</strong>.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#setup" class="btn btn-primary"><span>INSTALL APK &amp; PC SERVER</span></a>
+          <a href="#showcase" class="btn btn-ghost"><span>SCROLL EXPERIENCE ↓</span></a>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-chip"><strong>&lt;3ms</strong><span>USB Direct Latency</span></div>
+          <div class="stat-chip"><strong>90 Hz</strong><span>Live Polling Rate</span></div>
+          <div class="stat-chip"><strong>6</strong><span>Pro Game Modes</span></div>
+          <div class="stat-chip"><strong>P1–P4</strong><span>Multi-Player Slots</span></div>
+        </div>
       </div>
 
-      <!-- Massive Centered 3D Real App Phone Mockup -->
+      <!-- Interactive 3D Real App Phone Mockup -->
       <div class="hero-stage">
-        <div class="console-frame phone-shell">
-          <div class="phone-cam" aria-hidden="true"></div>
-          <div class="phone-screen">
-            <img id="hero-app-img" src="screenshots/act.png" alt="X-PRIME real app UI preview" />
-            <div class="phone-sheen" aria-hidden="true"></div>
+        <div class="console-frame phone-mockup">
+          <div class="phone-bezel">
+            <div class="phone-cam" aria-hidden="true"></div>
+            <div class="phone-screen">
+              <img id="hero-app-img" src="screenshots/act.png" alt="X-PRIME real app UI preview" />
+              <div class="phone-glare" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="phone-bar">
+            <div class="phone-mode-pills" role="tablist" aria-label="App preview modes">
+              <button class="hp-pill active" data-shot="screenshots/act.png" data-label="ACT • Open World & FPS">ACT</button>
+              <button class="hp-pill" data-shot="screenshots/kbm.png" data-label="KBM • Vehicles & Jets">KBM</button>
+              <button class="hp-pill" data-shot="screenshots/fly.png" data-label="FLY • Gravity Yoke">FLY</button>
+              <button class="hp-pill" data-shot="screenshots/fight.png" data-label="FIGHT • Arcade Deck">FIGHT</button>
+              <button class="hp-pill" data-shot="screenshots/pad.png" data-label="PAD • Glossy 3D">PAD</button>
+              <button class="hp-pill" data-shot="screenshots/race.png" data-label="RACE • Gyro Steer">RACE</button>
+              <button class="hp-pill" data-shot="screenshots/settings.png" data-label="Settings • Icons & P1–P4">SET</button>
+            </div>
+            <div class="console-telemetry phone-telemetry">
+              <span class="mono" id="hero-shot-label">ACT • Open World &amp; FPS</span>
+              <span class="mono live-tag">● LIVE CAPTURE</span>
+            </div>
           </div>
         </div>
-
-        <div class="mode-strip" role="tablist" aria-label="App preview modes">
-          <button class="hp-pill active" data-shot="screenshots/act.png" data-label="ACT — Open World &amp; FPS">ACT</button>
-          <button class="hp-pill" data-shot="screenshots/kbm.png" data-label="KBM — Vehicles &amp; Air Combat">KBM</button>
-          <button class="hp-pill" data-shot="screenshots/fly.png" data-label="FLY — Gravity-Vector Yoke">FLY</button>
-          <button class="hp-pill" data-shot="screenshots/fight.png" data-label="FIGHT — Arcade Deck">FIGHT</button>
-          <button class="hp-pill" data-shot="screenshots/pad.png" data-label="PAD — Glossy 3D Gamepad">PAD</button>
-          <button class="hp-pill" data-shot="screenshots/race.png" data-label="RACE — Tilt Steering">RACE</button>
-          <button class="hp-pill" data-shot="screenshots/settings.png" data-label="Settings — Dual Icons &amp; P1–P4">SET</button>
-        </div>
-        <p class="hero-caption mono" id="hero-shot-label">ACT — Open World &amp; FPS</p>
       </div>
     </section>
 
-    <!-- Scroll-Driven Cinema Reel -->
-    <section id="showcase" class="reel-track" aria-label="Scroll-driven gaming reel">
+    <!-- Scroll-Driven Cinematic Video Reel -->
+    <section id="showcase" class="reel-track" aria-label="Scroll-driven gaming showcase">
       <div class="reel-sticky">
         <video class="reel-video active" data-chapter="0" src="videos/fps.mp4" autoplay muted loop playsinline preload="auto"></video>
         <video class="reel-video" data-chapter="1" src="videos/flight.mp4" autoplay muted loop playsinline preload="auto"></video>
         <video class="reel-video" data-chapter="2" src="videos/racing.mp4" autoplay muted loop playsinline preload="auto"></video>
         <video class="reel-video" data-chapter="3" src="videos/fighter.mp4" autoplay muted loop playsinline preload="auto"></video>
-        <div class="reel-scrim" aria-hidden="true"></div>
 
-        <div class="reel-hud wrap">
-          <div class="reel-top mono">
-            <span>X-PRIME REEL</span>
-            <span id="reel-counter">01 / 04</span>
+        <div class="reel-vignette" aria-hidden="true"></div>
+
+        <div class="reel-hud container">
+          <div class="reel-top">
+            <span class="reel-eyebrow">SCROLL TO TRANSFORM</span>
+            <span class="reel-counter mono" id="reel-counter">01 / 04</span>
           </div>
 
-          <div class="reel-bottom">
-            <div class="reel-copy">
-              <span class="reel-tag mono" id="reel-mode-tag">ACT MODE · TACTICAL FPS</span>
-              <h2 id="reel-title">Hold fire. Feel every round.</h2>
-              <p id="reel-desc">Continuous waveform recoil haptics, hold-and-drag aim, ADS lock, and instant reload under one thumb.</p>
-            </div>
-
-            <div class="reel-dots">
-              <button class="reel-dot active" data-jump="0">FPS</button>
-              <button class="reel-dot" data-jump="1">FLIGHT</button>
-              <button class="reel-dot" data-jump="2">RACING</button>
-              <button class="reel-dot" data-jump="3">FIGHTER</button>
-            </div>
+          <div class="reel-copy">
+            <span class="reel-mode-tag" id="reel-mode-tag">ACT MODE • TACTICAL FPS</span>
+            <h2 id="reel-title">Hold FIRE. Feel Every Round.</h2>
+            <p id="reel-desc">Continuous hardware recoil vibration, hold-and-drag aiming, ADS scope lock, and instant reload right under your thumb.</p>
           </div>
 
-          <div class="reel-line" aria-hidden="true"><span id="reel-rail-fill"></span></div>
+          <div class="reel-rail" aria-hidden="true">
+            <div class="reel-rail-fill" id="reel-rail-fill"></div>
+          </div>
+
+          <div class="reel-dots">
+            <button class="reel-dot active" data-jump="0"><span>01</span> FPS</button>
+            <button class="reel-dot" data-jump="1"><span>02</span> FLIGHT</button>
+            <button class="reel-dot" data-jump="2"><span>03</span> RACING</button>
+            <button class="reel-dot" data-jump="3"><span>04</span> FIGHTER</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Dual Signature Icons -->
-    <section id="icons" class="section wrap reveal-3d">
-      <div class="sec-head">
-        <span class="mono eyb">IDENTITY</span>
-        <h2>Two switchable icons.</h2>
-        <p>Toggle directly inside Settings. Click either emblem to preview it in the bar above.</p>
+    <!-- Dual App Icon 3D Showcase -->
+    <section id="icons" class="section container reveal-3d">
+      <div class="section-head">
+        <span class="eyebrow">SWITCHABLE IN SETTINGS</span>
+        <h2>Two Signature 3D Icons</h2>
+        <p>Switch effortlessly between <strong>Split X</strong> and <strong>Glass Dome</strong> right inside X-PRIME Settings. Click either emblem to preview it in the top bar.</p>
       </div>
-      <div class="icon-pair">
-        <button class="icon-3d-card active" data-icon="logos/icon_split.jpg">
-          <div class="icon-frame"><img src="logos/icon_split.jpg" alt="Split X" /></div>
-          <div class="icon-lbl"><strong>Split X</strong><span>Obsidian × Pearl</span></div>
+      <div class="icon-duo">
+        <button class="icon-3d-card active" data-icon="logos/icon_split.jpg" data-tilt="true">
+          <div class="icon-orb-wrap">
+            <img src="logos/icon_split.jpg" alt="Split X icon" />
+          </div>
+          <div class="icon-meta">
+            <strong>SPLIT X</strong>
+            <span>Obsidian × Pearl • Default</span>
+          </div>
         </button>
-        <button class="icon-3d-card" data-icon="logos/icon_dome.jpg">
-          <div class="icon-frame"><img src="logos/icon_dome.jpg" alt="Glass Dome" /></div>
-          <div class="icon-lbl"><strong>Glass Dome</strong><span>Glossy Black 3D</span></div>
+        <button class="icon-3d-card" data-icon="logos/icon_dome.jpg" data-tilt="true">
+          <div class="icon-orb-wrap">
+            <img src="logos/icon_dome.jpg" alt="Glass Dome icon" />
+          </div>
+          <div class="icon-meta">
+            <strong>GLASS DOME</strong>
+            <span>Glossy Black 3D • Switchable</span>
+          </div>
         </button>
       </div>
     </section>
 
-    <!-- Clean Mode Explorer -->
-    <section id="modes" class="section wrap reveal-3d">
-      <div class="sec-head">
-        <span class="mono eyb">LOADOUTS</span>
-        <h2>Six modes. Zero clutter.</h2>
+    <!-- 6-Mode Interactive Switcher -->
+    <section id="modes" class="section container reveal-3d">
+      <div class="section-head">
+        <span class="eyebrow">6 DEDICATED LOADOUTS</span>
+        <h2>One App. Every Genre.</h2>
+        <p>Switch instantly from fighter jets to arena combos, track drift physics, or open-world firefights.</p>
       </div>
+
       <div class="mode-tabs" role="tablist">
-        <button class="mode-tab active" data-mode="act" role="tab">ACT</button>
-        <button class="mode-tab" data-mode="kbm" role="tab">KBM</button>
-        <button class="mode-tab" data-mode="fly" role="tab">FLY</button>
-        <button class="mode-tab" data-mode="fight" role="tab">FIGHT</button>
-        <button class="mode-tab" data-mode="pad" role="tab">PAD</button>
-        <button class="mode-tab" data-mode="race" role="tab">RACE</button>
+        <button class="mode-tab active" data-mode="act" role="tab">ACT • SHOOTER</button>
+        <button class="mode-tab" data-mode="kbm" role="tab">KBM • VEHICLE</button>
+        <button class="mode-tab" data-mode="fly" role="tab">FLY • GYRO</button>
+        <button class="mode-tab" data-mode="fight" role="tab">FIGHT • ARCADE</button>
+        <button class="mode-tab" data-mode="pad" role="tab">PAD • CLASSIC</button>
+        <button class="mode-tab" data-mode="race" role="tab">RACE • STEER</button>
       </div>
-      <div id="mode-panel" class="mode-panel"></div>
+
+      <div class="mode-panel" id="mode-panel"></div>
     </section>
 
-    <!-- Minimal Typographic Spec Ledger -->
-    <section id="specs" class="section wrap reveal-3d">
-      <div class="sec-head">
-        <span class="mono eyb">ENGINEERING</span>
-        <h2>Built to disappear in your hands.</h2>
-      </div>
-      <div class="specs-grid">
-        <article class="spec">
-          <span class="mono">01</span>
-          <h3>Live recoil haptics</h3>
-          <p>Continuous ~15 Hz motor pulse on <code>USAGE_MEDIA</code> while holding FIRE—even when your phone is muted.</p>
-        </article>
-        <article class="spec">
-          <span class="mono">02</span>
-          <h3>1€ drift-free tilt</h3>
-          <p>Pure gravity-vector pitch and roll with 3° deadzone snap-to-zero and a live Tilt Debug tuner.</p>
-        </article>
-        <article class="spec">
-          <span class="mono">03</span>
-          <h3>Dual link transport</h3>
-          <p>Wired USB Direct over <code>TCP:55556</code> (&lt;3ms, no firewall) with seamless <code>UDP:55555</code> Wi-Fi fallback.</p>
-        </article>
-        <article class="spec">
-          <span class="mono">04</span>
-          <h3>Safety guards</h3>
-          <p>0.5s long-press on the Wi-Fi switch, 0.4s hold-fill guard on <code>EJECT</code>, and one-tap <code>BOOST</code> lock.</p>
-        </article>
-        <article class="spec">
-          <span class="mono">05</span>
-          <h3>Wet-glass 3D UI</h3>
-          <p>Pure OLED <code>#000000</code> surface, piano-black resin sheen, sharp vector icons, and card-grouped Settings.</p>
-        </article>
-        <article class="spec">
-          <span class="mono">06</span>
-          <h3>Four-player ready</h3>
-          <p>Up to four phones simultaneously on one Windows PC with isolated virtual slots (P1–P4) and rumble.</p>
-        </article>
+    <!-- Live Device Screenshots Gallery -->
+    <section id="gallery" class="section container reveal-3d">
+      <div class="section-head">
+        <span class="eyebrow">REAL DEVICE CAPTURES</span>
+        <h2>Live UI Screenshots</h2>
+        <p>Captured directly from an Android OLED phone running <strong>X-PRIME</strong> over USB Direct (2–5ms latency). Click any shot to zoom full screen.</p>
       </div>
 
-      <div class="slots-bar reveal-3d">
-        <div class="slot active"><span class="mono">P1</span><small>USB · 2ms</small></div>
-        <div class="slot active"><span class="mono">P2</span><small>Wi-Fi · 6ms</small></div>
-        <div class="slot"><span class="mono">P3</span><small>Ready</small></div>
-        <div class="slot"><span class="mono">P4</span><small>Ready</small></div>
+      <div class="gallery-grid">
+        <figure class="shot-card" data-zoom="screenshots/act.png" data-caption="ACT Mode — Action, Open World & Tactical Shooter (Hold-and-drag FIRE, ADS, OK/ENTER)">
+          <div class="shot-frame"><img src="screenshots/act.png" alt="X-PRIME ACT Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>ACT • Open World &amp; FPS</strong><span>Dead-center bar • OK/ENTER • Recoil FIRE</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/kbm.png" data-caption="KBM Mode — Air Combat & Vehicles (Grouped clusters, BOOST lock, missile & fire icons)">
+          <div class="shot-frame"><img src="screenshots/kbm.png" alt="X-PRIME KBM Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>KBM • Vehicles &amp; Jets</strong><span>BOOST lock • 0.4s safe EJECT • OK/ENTER</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/fly.png" data-caption="FLY Mode — Gravity-Vector Flight Yoke (1€ Filter, Artificial Horizon, MAX 100%)">
+          <div class="shot-frame"><img src="screenshots/fly.png" alt="X-PRIME FLY Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>FLY • Gravity Yoke</strong><span>1€ Filter • MAX 100% • Tilt Debug</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/fight.png" data-caption="FIGHT Mode — Arcade Fighter Deck (KB toggle, 2×2 limbs, HEAT/RAGE & combos)">
+          <div class="shot-frame"><img src="screenshots/fight.png" alt="X-PRIME FIGHT Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>FIGHT • Arcade</strong><span>KB • 1+2 / 3+4 / HEAT / RAGE</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/pad.png" data-caption="PAD Mode — Glossy 3D Gamepad (Expo sticks, rounded-square face buttons, analog triggers)">
+          <div class="shot-frame"><img src="screenshots/pad.png" alt="X-PRIME PAD Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>PAD • 3D Gamepad</strong><span>Expo RS/LS • Analog LT/RT</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/race.png" data-caption="RACE Mode — Gyro Steering & Pedals (Degree HUD, Brake/Gas, Gears, Nitro)">
+          <div class="shot-frame"><img src="screenshots/race.png" alt="X-PRIME RACE Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>RACE • Gyro Steer</strong><span>Analog pedals • Gears • Nitro</span></figcaption>
+        </figure>
+        <figure class="shot-card shot-wide" data-zoom="screenshots/settings.png" data-caption="Settings Dashboard — OLED cards, live recoil haptics toggle & P1–P4 Player Slot selector">
+          <div class="shot-frame"><img src="screenshots/settings.png" alt="X-PRIME Settings dashboard screenshot" loading="lazy" /></div>
+          <figcaption><strong>Settings Dashboard</strong><span>OLED cards • AUTO | P1 | P2 | P3 | P4 multi-player slots</span></figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- Minimal Setup -->
-    <section id="setup" class="section wrap reveal-3d">
-      <div class="sec-head">
-        <span class="mono eyb">QUICKSTART</span>
-        <h2>Play in 60 seconds.</h2>
+    <!-- Feature Cards -->
+    <section id="features" class="section container reveal-3d">
+      <div class="section-head">
+        <span class="eyebrow">ENGINEERED FOR ZERO LAG</span>
+        <h2>Hardware-Grade Tactile Tech</h2>
       </div>
-      <div class="setup-list">
-        <div class="setup-row">
-          <div><span class="mono">01</span><strong>Install APK</strong></div>
-          <div class="cmd"><code>adb install -r app-debug.apk</code><button class="copy-btn" data-copy="adb install -r app-debug.apk">Copy</button></div>
+
+      <div class="features-grid">
+        <article class="feat-card">
+          <div class="feat-icon feat-red">⌖</div>
+          <h3>Continuous FIRE Recoil Haptics</h3>
+          <p>Real-controller waveform vibration (~15 rounds/sec) on <code>USAGE_MEDIA</code> fires continuously while holding FIRE—even on silent mode.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon feat-blue">◈</div>
+          <h3>1€ Adaptive Tilt Physics</h3>
+          <p>Pure gravity-vector tilt control eliminates gyroscope drift. Deadzone snap-to-zero keeps wings perfectly level with live Tilt Debug tuning.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon feat-green">⚡</div>
+          <h3>USB Direct + Wi-Fi Dual Link</h3>
+          <p>Sub-3ms wired <code>TCP:55556</code> over ADB reverse bypasses firewalls completely, with seamless <code>UDP:55555</code> wireless auto-discovery.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon feat-orange">⛨</div>
+          <h3>Mis-Click Safety Guards</h3>
+          <p>Long-press protection on the glowing Wi-Fi switch, 0.4s hold-fill guard on <code>EJECT</code>, and one-tap <code>BOOST</code> auto-lock (auto-cancels on brake).</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon feat-purple">▣</div>
+          <h3>Glossy Piano-Black 3D UI</h3>
+          <p>Pure OLED <code>#000000</code> aesthetic with wet-glass acrylic specular shine, glowing accent rims, sharp vector icons, and clean card-grouped Settings.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon feat-cyan">✓</div>
+          <h3>OK / ENTER + SALUTE / LAUNCH</h3>
+          <p>Instant scan-code <code>ENTER</code> buttons across <code>KBM</code> and <code>ACT</code>, plus dedicated <code>SALUTE (I)</code> and <code>LAUNCH (T)</code> flight controls.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Multi-Player P1-P4 Showcase -->
+    <section id="multiplayer" class="section container reveal-3d">
+      <div class="mp-banner">
+        <div class="mp-copy">
+          <span class="eyebrow">CO-OP &amp; VERSUS</span>
+          <h2>Up to 4 Phones. One PC.</h2>
+          <p>Plug in or join the same Wi-Fi—X-PRIME lazily spins up real virtual controllers (<strong>P1–P4</strong>) via ViGEmBus with isolated rumble and ref-counted KBM safety.</p>
         </div>
-        <div class="setup-row">
-          <div><span class="mono">02</span><strong>Start PC server</strong></div>
-          <div class="cmd"><code>cd pc_server &amp;&amp; start_server.bat</code><button class="copy-btn" data-copy="cd pc_server && start_server.bat">Copy</button></div>
+        <div class="mp-slots">
+          <div class="mp-slot mp-active"><span class="slot-id">P1</span><span class="slot-meta">USB • 2ms</span></div>
+          <div class="mp-slot mp-active"><span class="slot-id">P2</span><span class="slot-meta">Wi-Fi • 6ms</span></div>
+          <div class="mp-slot"><span class="slot-id">P3</span><span class="slot-meta">Open Slot</span></div>
+          <div class="mp-slot"><span class="slot-id">P4</span><span class="slot-meta">Open Slot</span></div>
         </div>
-        <div class="setup-row">
-          <div><span class="mono">03</span><strong>USB tunnel (optional)</strong></div>
-          <div class="cmd"><code>adb reverse tcp:55556 tcp:55556</code><button class="copy-btn" data-copy="adb reverse tcp:55556 tcp:55556">Copy</button></div>
+      </div>
+    </section>
+
+    <!-- Setup Guide -->
+    <section id="setup" class="section container reveal-3d">
+      <div class="section-head">
+        <span class="eyebrow">3-STEP LAUNCH</span>
+        <h2>Play in Under 60 Seconds</h2>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">01</span>
+          <h3>Build / Install APK</h3>
+          <p>Build from <code>android_app/</code> or download the release APK and install via ADB.</p>
+          <div class="code-box">
+            <code>adb install -r app-debug.apk</code>
+            <button class="copy-btn" data-copy="adb install -r app-debug.apk">COPY</button>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <span class="step-num">02</span>
+          <h3>Start PC Receiver</h3>
+          <p>Run the Python Windows receiver (ViGEmBus + Win32 <code>SendInput</code>, 7/7 tests passing).</p>
+          <div class="code-box">
+            <code>cd pc_server &amp;&amp; start_server.bat</code>
+            <button class="copy-btn" data-copy="cd pc_server && start_server.bat">COPY</button>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <span class="step-num">03</span>
+          <h3>Connect &amp; Dominate</h3>
+          <p>Plug in USB (auto-connects) or pick your PC over Wi-Fi. Lock <code>P1–P4</code> in Settings anytime.</p>
+          <div class="code-box">
+            <code>adb reverse tcp:55556 tcp:55556</code>
+            <button class="copy-btn" data-copy="adb reverse tcp:55556 tcp:55556">COPY</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer wrap">
-    <span>X-PRIME &nbsp;·&nbsp; Native Kotlin + Python ViGEmBus</span>
-    <span>Switch UI credit: <a href="https://uiverse.io/Yaya12085/lovely-firefox-94" target="_blank" rel="noreferrer">Yaya12085</a></span>
+  <footer class="footer container">
+    <div class="footer-left">
+      <span class="brand-name">X-<span>PRIME</span></span>
+      <p>Built for OLED phones &amp; Windows PC gaming. Native Kotlin + Python ViGEmBus.</p>
+    </div>
+    <div class="footer-right">
+      <p>Wi-Fi Switch UI: <a href="https://uiverse.io/Yaya12085/lovely-firefox-94" target="_blank" rel="noreferrer">Uiverse.io by Yaya12085</a> (MIT)</p>
+      <p>© 2026 X-PRIME Project</p>
+    </div>
   </footer>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox-close" id="lightbox-close" aria-label="Close">✕</button>
-    <img id="lightbox-img" src="" alt="Preview" />
-    <p id="lightbox-caption" class="mono"></p>
+    <button class="lightbox-close" id="lightbox-close" aria-label="Close preview">✕</button>
+    <img id="lightbox-img" src="" alt="Screenshot preview" />
+    <p id="lightbox-caption"></p>
   </div>
 
   <script src="script.js"></script>
