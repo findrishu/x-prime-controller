@@ -435,6 +435,9 @@ function triggerCoreReadyFx() {
     coreReadyAudio.currentTime = 0;
     coreReadyAudio.play().catch(() => {});
   } catch {}
+  try {
+    if (navigator.vibrate) navigator.vibrate([28, 55, 42, 48, 85]);
+  } catch {}
   if (coreFlashEl) {
     coreFlashEl.classList.remove("flash");
     void coreFlashEl.offsetWidth;

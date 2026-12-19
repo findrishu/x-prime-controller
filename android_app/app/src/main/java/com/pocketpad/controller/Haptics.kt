@@ -81,6 +81,14 @@ object Haptics {
         vibrateEffect(context, VibrationEffect.createWaveform(timings, amps, -1))
     }
 
+    /** Escalating core-ready power-up waveform synced with startup sound on app open. */
+    fun startupPowerUp(context: Context, enabled: Boolean) {
+        if (!enabled) return
+        val timings = longArrayOf(0L, 28L, 65L, 40L, 55L, 52L, 55L, 88L)
+        val amps = intArrayOf(0, 145, 0, 190, 0, 230, 0, 255)
+        vibrateEffect(context, VibrationEffect.createWaveform(timings, amps, -1))
+    }
+
     private var fireLoopActive = false
 
     /**

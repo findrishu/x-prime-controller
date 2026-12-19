@@ -198,6 +198,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 releaseStartupPlayer()
                 true
             }
+            Haptics.startupPowerUp(this, hapticsEnabled)
             mp.start()
         } catch (_: Throwable) {
             releaseStartupPlayer()
