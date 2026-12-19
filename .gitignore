@@ -25,9 +25,10 @@ __pycache__/
 Thumbs.db
 .vscode/
 
-# Large debug APKs & local raw videos (keep only the tiny 3MB release APK inside website/downloads/)
+# Large debug APKs & local raw videos (keep only the small release APK & README demo clip)
 *.apk
 !website/downloads/X-PRIME.apk
 *.mp4
+!website/demo/x-prime-website-demo.mp4
 Videos/
 website/videos/

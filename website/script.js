@@ -86,7 +86,7 @@ const tabs = document.querySelectorAll(".mode-tab");
 function renderMode(key) {
   const m = MODES[key];
   if (!m || !panel) return;
-  const imgSrc = key === "psp" ? "screenshots/psp.svg" : `screenshots/${key}.png`;
+  const imgSrc = `screenshots/${key}.png`;
   panel.innerHTML = `
     <div>
       <h3>${m.title}</h3>

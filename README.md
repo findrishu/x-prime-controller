@@ -8,6 +8,20 @@
 
 ---
 
+## Live Website Demo (Scroll + Download Sound)
+
+<p align="center">
+  <video src="https://raw.githubusercontent.com/findrishu/x-prime-controller/main/website/demo/x-prime-website-demo.mp4" controls playsinline width="100%"></video>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/findrishu/x-prime-controller/main/website/demo/x-prime-website-demo.mp4">
+    <strong>▶ Watch / Download Website Demo with Audio (x-prime-website-demo.mp4 • 3.66 MB)</strong>
+  </a>
+</p>
+
+---
+
 ## Live UI Screenshots
 
 | **ACT — Open World & Tactical FPS** | **KBM — Vehicles & Air Combat** |
@@ -17,6 +31,11 @@
 | ![FLY Mode](website/screenshots/fly.png) | ![FIGHT Mode](website/screenshots/fight.png) |
 | **PAD — Glossy 3D Gamepad** | **RACE — Gyro Steering & Pedals** |
 | ![PAD Mode](website/screenshots/pad.png) | ![RACE Mode](website/screenshots/race.png) |
+
+<p align="center">
+  <strong>PSP — Classic Dual-Stick Handheld Mode</strong><br /><br />
+  <img src="website/screenshots/psp.png" alt="X-PRIME PSP Mode" width="760" />
+</p>
 
 ---
 
