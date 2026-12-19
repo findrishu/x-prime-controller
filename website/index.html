@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-bar"></span></div>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-glow bg-glow-green" aria-hidden="true"></div>
   <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
@@ -21,12 +22,7 @@
     <div class="container nav-inner">
       <a href="#top" class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 36 36" fill="none">
-            <path d="M18 2L32 9.5V26.5L18 34L4 26.5V9.5L18 2Z" stroke="#E2E8F0" stroke-width="2" fill="#111318"/>
-            <path d="M6.5 12V24M29.5 12V24" stroke="#60A5FA" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="M11 11L18 18L25 11M11 25L18 18L25 25" stroke="#F1F5F9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="18" cy="18" r="2.6" fill="#E0F2FE" stroke="#60A5FA" stroke-width="1.2"/>
-          </svg>
+          <img id="nav-logo-img" src="logos/icon_split.jpg" alt="X-PRIME logo" />
         </span>
         <span class="brand-name">X-<span>PRIME</span></span>
       </a>
@@ -168,8 +164,37 @@
       </div>
     </section>
 
+    <!-- Dual App Icon 3D Showcase -->
+    <section id="icons" class="section container reveal-3d">
+      <div class="section-head">
+        <span class="eyebrow">SWITCHABLE IN SETTINGS</span>
+        <h2>Two Signature 3D Icons</h2>
+        <p>Switch effortlessly between <strong>Split X</strong> and <strong>Glass Dome</strong> right inside X-PRIME Settings. Click either emblem to preview it in the top bar.</p>
+      </div>
+      <div class="icon-duo">
+        <button class="icon-3d-card active" data-icon="logos/icon_split.jpg" data-tilt="true">
+          <div class="icon-orb-wrap">
+            <img src="logos/icon_split.jpg" alt="Split X icon" />
+          </div>
+          <div class="icon-meta">
+            <strong>SPLIT X</strong>
+            <span>Obsidian × Pearl • Default</span>
+          </div>
+        </button>
+        <button class="icon-3d-card" data-icon="logos/icon_dome.jpg" data-tilt="true">
+          <div class="icon-orb-wrap">
+            <img src="logos/icon_dome.jpg" alt="Glass Dome icon" />
+          </div>
+          <div class="icon-meta">
+            <strong>GLASS DOME</strong>
+            <span>Glossy Black 3D • Switchable</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
     <!-- 6-Mode Interactive Switcher -->
-    <section id="modes" class="section container reveal">
+    <section id="modes" class="section container reveal-3d">
       <div class="section-head">
         <span class="eyebrow">6 DEDICATED LOADOUTS</span>
         <h2>One App. Every Genre.</h2>
@@ -189,7 +214,7 @@
     </section>
 
     <!-- Live Device Screenshots Gallery -->
-    <section id="gallery" class="section container reveal">
+    <section id="gallery" class="section container reveal-3d">
       <div class="section-head">
         <span class="eyebrow">REAL DEVICE CAPTURES</span>
         <h2>Live UI Screenshots</h2>
@@ -229,7 +254,7 @@
     </section>
 
     <!-- Feature Cards -->
-    <section id="features" class="section container reveal">
+    <section id="features" class="section container reveal-3d">
       <div class="section-head">
         <span class="eyebrow">ENGINEERED FOR ZERO LAG</span>
         <h2>Hardware-Grade Tactile Tech</h2>
@@ -270,7 +295,7 @@
     </section>
 
     <!-- Multi-Player P1-P4 Showcase -->
-    <section id="multiplayer" class="section container reveal">
+    <section id="multiplayer" class="section container reveal-3d">
       <div class="mp-banner">
         <div class="mp-copy">
           <span class="eyebrow">CO-OP &amp; VERSUS</span>
@@ -287,7 +312,7 @@
     </section>
 
     <!-- Setup Guide -->
-    <section id="setup" class="section container reveal">
+    <section id="setup" class="section container reveal-3d">
       <div class="section-head">
         <span class="eyebrow">3-STEP LAUNCH</span>
         <h2>Play in Under 60 Seconds</h2>

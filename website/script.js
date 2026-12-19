@@ -191,7 +191,7 @@ reelDots.forEach((dot) => {
   });
 });
 
-// Scroll Reveal for page sections
+// Scroll Reveal 3D for page sections
 const revealObserver = new IntersectionObserver(
   (entries) => {
     entries.forEach((entry) => {
@@ -201,9 +201,82 @@ const revealObserver = new IntersectionObserver(
       }
     });
   },
-  { threshold: 0.12 }
+  { threshold: 0.10 }
 );
-document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+document.querySelectorAll(".reveal, .reveal-3d").forEach((el) => revealObserver.observe(el));
+
+// ==== 3D Scroll Engine: Progress bar + Grid Depth + Hero Console 3D Tilt ====
+const scrollBar = document.getElementById("scroll-bar");
+const bgGrid = document.querySelector(".bg-grid");
+const heroConsole = document.querySelector(".console-frame");
+let heroHovering = false;
+
+function update3DScroll() {
+  const y = window.scrollY;
+  const maxDoc = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const pct = Math.min(100, (y / maxDoc) * 100);
+  if (scrollBar) scrollBar.style.width = `${pct.toFixed(2)}%`;
+
+  if (bgGrid) {
+    const gridTilt = Math.min(18, y * 0.014);
+    const gridShift = -(y * 0.08) % 56;
+    bgGrid.style.transform = `perspective(900px) rotateX(${gridTilt.toFixed(2)}deg) translateY(${gridShift.toFixed(1)}px)`;
+  }
+
+  if (heroConsole && !heroHovering && y < 1100) {
+    const t = Math.min(1, y / 700);
+    const rx = 6 - t * 14;
+    const ry = -8 + t * 16;
+    const tz = -t * 45;
+    heroConsole.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(${tz.toFixed(1)}px)`;
+  }
+}
+window.addEventListener("scroll", () => requestAnimationFrame(update3DScroll), { passive: true });
+update3DScroll();
+
+if (heroConsole) {
+  heroConsole.addEventListener("pointerenter", () => { heroHovering = true; });
+  heroConsole.addEventListener("pointermove", (e) => {
+    const r = heroConsole.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    heroConsole.style.transform = `rotateX(${(-py * 14).toFixed(2)}deg) rotateY(${(px * 16).toFixed(2)}deg) translateZ(12px)`;
+  });
+  heroConsole.addEventListener("pointerleave", () => {
+    heroHovering = false;
+    update3DScroll();
+  });
+}
+
+// Interactive 3D tilt + spotlight glare for icons, screenshots & feature cards
+document.querySelectorAll(".icon-3d-card, .feat-card, .shot-card, .step-card").forEach((card) => {
+  card.addEventListener("pointermove", (e) => {
+    const r = card.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width;
+    const ny = (e.clientY - r.top) / r.height;
+    const rx = (0.5 - ny) * 12;
+    const ry = (nx - 0.5) * 14;
+    card.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
+    card.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
+    card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+  });
+  card.addEventListener("pointerleave", () => {
+    card.style.transform = "";
+  });
+});
+
+// Dual App Icon Switcher Preview (updates top navbar logo live)
+const navLogoImg = document.getElementById("nav-logo-img");
+const iconCards = document.querySelectorAll(".icon-3d-card");
+iconCards.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    iconCards.forEach((c) => c.classList.remove("active"));
+    btn.classList.add("active");
+    if (navLogoImg && btn.dataset.icon) {
+      navLogoImg.src = btn.dataset.icon;
+    }
+  });
+});
 
 // Interactive Wi-Fi Switch simulation
 const wifiToggle = document.getElementById("xp-wifi-checkbox");

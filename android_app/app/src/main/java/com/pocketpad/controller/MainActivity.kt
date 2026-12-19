@@ -2,7 +2,9 @@ package com.pocketpad.controller
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -21,6 +23,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -53,6 +56,8 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         const val DEFAULT_TILT_SMOOTH = 0.35f
         const val DEFAULT_TILT_INV_P = false
         const val DEFAULT_TILT_INV_R = false
+        const val ICON_SPLIT = "split"
+        const val ICON_DOME = "dome"
     }
 
     private class NavIconView(
@@ -108,6 +113,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
     private var kbmSwapSides = DEFAULT_KBM_SWAP
     private var padKbmMirror = DEFAULT_PAD_KBM
     private var preferredPlayerSlot = -1 // -1 = Auto, 0..3 = P1..P4
+    private var selectedAppIcon = ICON_SPLIT
     private var clientId: String = ""
     private var tiltConfig = FlightView.TiltConfig()
     private var didAutoCalOnConnect = false
@@ -188,6 +194,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         kbmSwapSides = prefs.getBoolean("kbm_swap", DEFAULT_KBM_SWAP)
         padKbmMirror = prefs.getBoolean("pad_kbm", DEFAULT_PAD_KBM)
         preferredPlayerSlot = prefs.getInt("preferred_slot", -1)
+        selectedAppIcon = prefs.getString("app_icon", ICON_SPLIT) ?: ICON_SPLIT
         clientId = prefs.getString("client_id", null) ?: run {
             val id = "vp-${java.util.UUID.randomUUID().toString().take(8)}"
             prefs.edit().putString("client_id", id).apply()
@@ -215,6 +222,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
             .putBoolean("kbm_swap", kbmSwapSides)
             .putBoolean("pad_kbm", padKbmMirror)
             .putInt("preferred_slot", preferredPlayerSlot)
+            .putString("app_icon", selectedAppIcon)
             .putFloat("tilt_range", tiltConfig.rangeDeg)
             .putFloat("tilt_dz", tiltConfig.deadzoneDeg)
             .putFloat("tilt_smooth", tiltConfig.smoothingAlpha)
@@ -648,6 +656,28 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
         client.connectUdp(ip, port, name)
     }
 
+    private fun applyAppIcon(choice: String) {
+        val targetAlias = if (choice == ICON_DOME) "$packageName.IconDome" else "$packageName.IconSplit"
+        val otherAlias = if (choice == ICON_DOME) "$packageName.IconSplit" else "$packageName.IconDome"
+        try {
+            val pm = packageManager
+            pm.setComponentEnabledSetting(
+                ComponentName(this, targetAlias),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            pm.setComponentEnabledSetting(
+                ComponentName(this, otherAlias),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            val label = if (choice == ICON_DOME) "Glass Dome X" else "Split X"
+            Toast.makeText(this, "App icon switched to $label", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not switch icon: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun showSettingsDialog() {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#070709"))
@@ -777,7 +807,65 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
             return valTv to seek
         }
 
-        // Section 1: Feedback & Haptics
+        // Section 1: App Icon Selector (both custom uploaded icons!)
+        val iconCard = addSectionCard("APP ICON", "#60A5FA")
+        val iconRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        var pendingIcon = selectedAppIcon
+        val iconChoiceViews = LinkedHashMap<String, LinearLayout>()
+        fun styleIconCards() {
+            for ((key, cardView) in iconChoiceViews) {
+                val active = key == pendingIcon
+                cardView.background = pillDrawable(
+                    if (active) "#162033" else "#0C0D12",
+                    if (active) "#60A5FA" else "#262833",
+                    dp(14).toFloat()
+                )
+            }
+        }
+        fun addIconOption(key: String, title: String, subtitle: String, resId: Int, isFirst: Boolean) {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(8), dp(12), dp(8))
+                setOnClickListener {
+                    pendingIcon = key
+                    styleIconCards()
+                }
+            }
+            val img = ImageView(this).apply {
+                setImageResource(resId)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = pillDrawable("#000000", "#333746", dp(12).toFloat())
+                clipToOutline = true
+            }
+            tile.addView(img, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(10) })
+            val txtCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            txtCol.addView(TextView(this).apply {
+                text = title
+                textSize = 12.5f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(Color.WHITE)
+            })
+            txtCol.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 10f
+                setTextColor(Color.parseColor("#8A8A93"))
+            })
+            tile.addView(txtCol)
+            iconChoiceViews[key] = tile
+            iconRow.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (isFirst) rightMargin = dp(8)
+            })
+        }
+        addIconOption(ICON_SPLIT, "Split X", "Obsidian × Pearl", R.drawable.preview_icon_split, true)
+        addIconOption(ICON_DOME, "Glass Dome", "Glossy Black 3D", R.drawable.preview_icon_dome, false)
+        styleIconCards()
+        iconCard.addView(iconRow)
+
+        // Section 2: Feedback & Haptics
         val feedbackCard = addSectionCard("FEEDBACK & HAPTICS", "#4ADE80")
         val cbHaptics = makeSwitchRow(feedbackCard, "Touch & Fire Recoil Haptics", "Live gunfire recoil & crisp button vibration", hapticsEnabled, true)
         val cbRumble = makeSwitchRow(feedbackCard, "PC Game Rumble", "Xbox vibration sent from PC games", rumbleEnabled, false)
@@ -853,6 +941,8 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
             .setTitle("X-PRIME • Settings")
             .setView(scroll)
             .setPositiveButton("Save") { _, _ ->
+                val iconChanged = pendingIcon != selectedAppIcon
+                selectedAppIcon = pendingIcon
                 hapticsEnabled = cbHaptics.isChecked
                 rumbleEnabled = cbRumble.isChecked
                 kbmSwapSides = cbSwapKbm.isChecked
@@ -866,6 +956,9 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 mouseSensitivity = (50 + mouseSeek.progress) / 100f
                 savePreferences()
                 applySettingsToViews()
+                if (iconChanged) {
+                    applyAppIcon(selectedAppIcon)
+                }
             }
             .setNeutralButton("Reset Defaults", null)
             .setNegativeButton("Cancel", null)
@@ -879,6 +972,8 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 cbPadKbm.isChecked = DEFAULT_PAD_KBM
                 selectedSlot = -1
                 styleSlotBtns()
+                pendingIcon = ICON_SPLIT
+                styleIconCards()
                 ctrlSeek.progress = (DEFAULT_CONTROL_SCALE * 100f).roundToInt() - 75
                 iconSeek.progress = (DEFAULT_ICON_SCALE * 100f).roundToInt() - 65
                 dzSeek.progress = (DEFAULT_DEADZONE * 100f).roundToInt()
@@ -898,6 +993,10 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 kbmSwapSides = DEFAULT_KBM_SWAP
                 padKbmMirror = DEFAULT_PAD_KBM
                 preferredPlayerSlot = -1
+                if (selectedAppIcon != ICON_SPLIT) {
+                    selectedAppIcon = ICON_SPLIT
+                    applyAppIcon(ICON_SPLIT)
+                }
                 controlScale = DEFAULT_CONTROL_SCALE
                 iconScale = DEFAULT_ICON_SCALE
                 stickDeadzone = DEFAULT_DEADZONE

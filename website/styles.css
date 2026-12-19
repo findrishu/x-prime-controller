@@ -28,17 +28,36 @@ body {
   min-height: 100vh;
 }
 
-/* Ambient Cyber Grid & Glows */
+/* Ambient Cyber Grid, Scroll Progress & Glows */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 80;
+  background: rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+.scroll-progress span {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #4ade80, #38bdf8, #4d7cff);
+  box-shadow: 0 0 12px rgba(77, 124, 255, 0.75);
+}
 .bg-grid {
   position: fixed;
-  inset: 0;
+  inset: -40px;
   background-image:
-    linear-gradient(rgba(77, 124, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(74, 222, 128, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(77, 124, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 232, 240, 0.045) 1px, transparent 1px);
   background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+  transform-origin: center top;
   pointer-events: none;
   z-index: -2;
+  will-change: transform;
 }
 
 .bg-glow {
@@ -81,6 +100,15 @@ body {
   gap: 10px;
   text-decoration: none;
   color: var(--text);
+}
+.brand-mark img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  box-shadow: 0 0 14px rgba(77, 124, 255, 0.25);
 }
 .brand-mark svg { width: 32px; height: 32px; display: block; }
 .brand-name {
@@ -223,17 +251,28 @@ body {
   color: var(--muted);
 }
 
-/* Interactive Hero Console Frame */
+/* Interactive 3D Hero Console Stage */
+.hero-stage {
+  perspective: 1400px;
+}
 .console-frame {
-  background: linear-gradient(160deg, #0b0d13, #040406);
-  border: 1px solid #262b38;
+  background: linear-gradient(160deg, #0c0e15, #030305);
+  border: 1px solid #2b3244;
   border-radius: 26px;
   padding: 18px;
+  transform-style: preserve-3d;
+  transform: rotateX(6deg) rotateY(-8deg) translateZ(0);
+  transition: transform 0.16s ease-out, box-shadow 0.25s ease;
   box-shadow:
-    0 30px 70px rgba(0, 0, 0, 0.85),
-    0 0 0 1px rgba(74, 222, 128, 0.08) inset;
+    0 34px 80px rgba(0, 0, 0, 0.90),
+    0 0 0 1px rgba(96, 165, 250, 0.12) inset,
+    0 0 42px rgba(77, 124, 255, 0.10);
   position: relative;
+  will-change: transform;
 }
+.console-topbar { transform: translateZ(18px); }
+.mini-deck { transform-style: preserve-3d; transform: translateZ(26px); }
+.console-telemetry { transform: translateZ(14px); }
 .console-frame.shake { animation: recoilShake 0.14s linear; }
 @keyframes recoilShake {
   0% { transform: translate(0, 0); }
@@ -589,15 +628,115 @@ body {
 }
 .reel-dot.active span { color: #2563eb; }
 
-/* Scroll reveal utility */
-.reveal {
+/* Scroll reveal 3D perspective utility */
+.reveal,
+.reveal-3d {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: perspective(1100px) translateY(42px) rotateX(8deg) scale(0.96);
+  transform-origin: center top;
+  transition: opacity 0.72s ease, transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
 }
-.reveal.visible {
+.reveal.visible,
+.reveal-3d.visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
+}
+
+/* Dual 3D Switchable Icon Showcase */
+.icon-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 340px));
+  justify-content: center;
+  gap: 28px;
+  perspective: 1200px;
+}
+.icon-3d-card {
+  background: radial-gradient(circle at 50% 0%, #161923 0%, #07080b 75%);
+  border: 1px solid #262b3a;
+  border-radius: 24px;
+  padding: 28px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  cursor: pointer;
+  color: var(--text);
+  transform-style: preserve-3d;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.16s ease-out;
+  position: relative;
+  overflow: hidden;
+}
+.icon-3d-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 30%), rgba(96, 165, 250, 0.22), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.icon-3d-card:hover::after { opacity: 1; }
+.icon-3d-card.active {
+  border-color: rgba(96, 165, 250, 0.78);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 34px rgba(77, 124, 255, 0.24);
+}
+.icon-orb-wrap {
+  width: 148px;
+  height: 148px;
+  border-radius: 32px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
+  transform: translateZ(34px);
+}
+.icon-orb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.icon-meta {
+  text-align: center;
+  transform: translateZ(20px);
+}
+.icon-meta strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  letter-spacing: 0.10em;
+  margin-bottom: 4px;
+}
+.icon-meta span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--cyan);
+}
+
+/* 3D mouse glare on cards */
+.feat-card,
+.shot-card,
+.step-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.feat-card::after,
+.shot-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.08), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.feat-card:hover::after,
+.shot-card:hover::after { opacity: 1; }
+
+@media (max-width: 720px) {
+  .icon-duo { grid-template-columns: 1fr; }
 }
 
 /* Sections */
