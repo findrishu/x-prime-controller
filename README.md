@@ -14,12 +14,6 @@
   <video src="https://raw.githubusercontent.com/findrishu/x-prime-controller/main/website/demo/x-prime-website-demo.mp4" controls playsinline width="100%"></video>
 </p>
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/findrishu/x-prime-controller/main/website/demo/x-prime-website-demo.mp4">
-    <strong>▶ Watch / Download Website Demo with Audio (x-prime-website-demo.mp4 • 3.66 MB)</strong>
-  </a>
-</p>
-
 ---
 
 ## Live UI Screenshots
