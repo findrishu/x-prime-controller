@@ -75,6 +75,8 @@ VK_MAP: dict[str, tuple[int, bool]] = {
 }
 for _i in range(1, 13):
     VK_MAP[f"f{_i}"] = (0x6F + _i, False)
+for _i in range(10):
+    VK_MAP[f"num{_i}"] = (0x60 + _i, False)
 for _c in "abcdefghijklmnopqrstuvwxyz0123456789":
     VK_MAP[_c] = (ord(_c.upper()), False)
 

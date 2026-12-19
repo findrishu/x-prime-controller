@@ -65,16 +65,21 @@ class TouchpadKeyboardView @JvmOverloads constructor(
     private var gravY = 0f
     private var gravZ = 9.81f
     private var lastGyroNs = 0L
-    private var smoothYaw = 0f
-    private var smoothPitch = 0f
+    // Adaptive 1€ Filter (same silky smoothing engine as Viper 11 FLY mode!)
+    private val gyroYawFilter = OneEuroFilter(minCutoff = 1.25f, beta = 2.6f)
+    private val gyroPitchFilter = OneEuroFilter(minCutoff = 1.25f, beta = 2.6f)
+    private var gyroRemX = 0f
+    private var gyroRemY = 0f
     private var activeMouseCounts = HashMap<String, Int>()
 
     fun startSensors() {
         if (sensorsActive || !gyroCameraEnabled || gyroSensor == null) return
         sensorsActive = true
         lastGyroNs = 0L
-        smoothYaw = 0f
-        smoothPitch = 0f
+        gyroYawFilter.reset()
+        gyroPitchFilter.reset()
+        gyroRemX = 0f
+        gyroRemY = 0f
         sm.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_GAME)
         if (gravitySensor != null) {
             sm.registerListener(this, gravitySensor, SensorManager.SENSOR_DELAY_GAME)
@@ -86,8 +91,10 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         sensorsActive = false
         sm.unregisterListener(this)
         lastGyroNs = 0L
-        smoothYaw = 0f
-        smoothPitch = 0f
+        gyroYawFilter.reset()
+        gyroPitchFilter.reset()
+        gyroRemX = 0f
+        gyroRemY = 0f
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -130,21 +137,22 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 val rot = (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
                 val pitchRate = if (rot == Surface.ROTATION_270) -wy else wy
 
-                val dz = 0.022f
-                val yClean = if (abs(yawRate) < dz) 0f else yawRate
-                val pClean = if (abs(pitchRate) < dz) 0f else pitchRate
+                val dz = 0.018f
+                val yClean = if (abs(yawRate) < dz) 0f else (yawRate - kotlin.math.sign(yawRate) * dz)
+                val pClean = if (abs(pitchRate) < dz) 0f else (pitchRate - kotlin.math.sign(pitchRate) * dz)
 
-                val alpha = 0.42f
-                smoothYaw = smoothYaw * (1f - alpha) + yClean * alpha
-                smoothPitch = smoothPitch * (1f - alpha) + pClean * alpha
+                val smoothYaw = gyroYawFilter.filter(yClean, event.timestamp)
+                val smoothPitch = gyroPitchFilter.filter(pClean, event.timestamp)
 
-                if (smoothYaw != 0f || smoothPitch != 0f) {
-                    val gain = 520f * gyroCameraSensitivity.coerceIn(0.4f, 3.0f) * dt
-                    val dx = -smoothYaw * gain
-                    val dy = smoothPitch * gain
-                    if (hypot(dx, dy) > 0.15f) {
-                        actionListener?.onMouseMove(dx, dy)
-                    }
+                val gain = 560f * gyroCameraSensitivity.coerceIn(0.4f, 3.0f) * dt
+                gyroRemX += -smoothYaw * gain
+                gyroRemY += smoothPitch * gain
+                if (hypot(gyroRemX, gyroRemY) >= 0.35f) {
+                    val sendX = gyroRemX
+                    val sendY = gyroRemY
+                    gyroRemX = 0f
+                    gyroRemY = 0f
+                    actionListener?.onMouseMove(sendX, sendY)
                 }
             }
         }
@@ -631,17 +639,17 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         val dangerGap = w * 0.024f
 
         val topSpecs = listOf(
-            TopSpec("top_esc", listOf("esc"), "PAUSE", "ESC", Color.parseColor("#FF4545")),
+            TopSpec("top_esc", listOf("p"), "PAUSE", "P", Color.parseColor("#FF4545")),
             TopSpec("r2_y", listOf("j"), "BAIL", "J•HOLD", Color.parseColor("#FF2A2A")),
             TopSpec("wt_hover", listOf("alt", "h"), "HOVER", "ALT+H", Color.parseColor("#38BDF8")),
             TopSpec("wt_flaps", listOf("f"), "FLAPS", "F", Color.parseColor("#4ADE80")),
             TopSpec("wt_gear", listOf("g"), "GEAR", "G", Color.parseColor("#86EFAC")),
-            TopSpec("wt_airbk", listOf("h"), "AIRBK", "H", Color.parseColor("#FB923C")),
-            TopSpec("wt_smoke", listOf("l"), "SMOKE", "L", Color.parseColor("#FACC15")),
+            TopSpec("wt_airbk", listOf("alt", "z"), "HUD", "ALT+Z", Color.parseColor("#FB923C")),
+            TopSpec("wt_smoke", listOf("u"), "LOCK U", "U", Color.parseColor("#FACC15")),
             TopSpec("wt_map", listOf("m"), "MAP", "M", Color.parseColor("#60A5FA")),
-            TopSpec("wt_view", listOf("v"), "VIEW", "V", Color.parseColor("#C084FC")),
-            TopSpec("wt_score", listOf("tab"), "SCORE", "TAB", Color.parseColor("#E2E8F0")),
-            TopSpec("wt_rload", listOf("r"), "RLOAD", "R", Color.parseColor("#FFD800"))
+            TopSpec("wt_view", listOf("mmb"), "LOOK", "MMB", Color.parseColor("#C084FC")),
+            TopSpec("wt_score", listOf("n"), "STATS", "N", Color.parseColor("#E2E8F0")),
+            TopSpec("wt_rload", listOf("esc"), "ESC", "MENU", Color.parseColor("#FFD800"))
         )
         val totalGaps = topGap * (topSpecs.size - 3) + dangerGap * 2f
         val pillW = (w - pad * 2f - totalGaps) / topSpecs.size
@@ -764,38 +772,38 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         val dX = aX + sq + gap
         val fireX = dX + sq * 0.5f + gap + fireR * 1.04f
 
-        // Upper Ordnance & Sight Row: BOMB (Space) | ROCKET (R) | ZOOM (RMB) + TGT pill
+        // Upper Ordnance & Sight Row: BOMB (2) | ROCKET (3) | ZOOM (Num 0) + TARGET pill
         val ordR = (min(sq * 0.44f, bodyH * 0.145f)).coerceIn(dp * 24f, dp * 40f)
         val ordY = bodyTop + ordR + dp * 6f
         controls.add(
             PadControl(
-                id = "wt_bomb", label = "BOMB", sub = "SPACE", keys = listOf("space"),
+                id = "wt_bomb", label = "BOMB", sub = "2", keys = listOf("2"),
                 kind = "key", isDome = true, icon = "missile", accent = Color.parseColor("#FB923C"),
                 cx = aX, cy = ordY, radius = ordR
             )
         )
         controls.add(
             PadControl(
-                id = "wt_rkt", label = "ROCKET", sub = "R", keys = listOf("r"),
+                id = "wt_rkt", label = "ROCKET", sub = "3", keys = listOf("3"),
                 kind = "key", isDome = true, icon = "flare", accent = Color.parseColor("#FACC15"),
                 cx = dX, cy = ordY, radius = ordR
             )
         )
         controls.add(
             PadControl(
-                id = "wt_zoom", label = "ZOOM", sub = "RMB", keys = listOf("rmb"),
-                kind = "mouse", isDome = true, icon = "eye", accent = Color.parseColor("#38BDF8"),
+                id = "wt_zoom", label = "ZOOM", sub = "NUM 0", keys = listOf("num0"),
+                kind = "key", isDome = true, icon = "eye", accent = Color.parseColor("#38BDF8"),
                 cx = fireX, cy = ordY, radius = ordR
             )
         )
 
-        // TGT quick pill tucked neatly between ord row and ROLL buttons
+        // TARGET quick pill tucked neatly between ord row and ROLL buttons
         val tgtTop = ordY + ordR + dp * 10f
         val tgtH = (lockH * 1.05f).coerceIn(dp * 22f, dp * 30f)
         val adW = sq * 2f + gap
         controls.add(
             PadControl(
-                id = "wt_tgt", label = "TARGET  •  X", sub = "", keys = listOf("x"),
+                id = "wt_tgt", label = "TARGET  •  TAB", sub = "", keys = listOf("tab"),
                 kind = "key", isDome = false, accent = Color.parseColor("#FACC15"),
                 rect = RectF(aX - sq * 0.5f, tgtTop, aX - sq * 0.5f + adW, tgtTop + tgtH)
             )
@@ -822,12 +830,12 @@ class TouchpadKeyboardView @JvmOverloads constructor(
             )
         )
 
-        // GIANT Primary FIRE dome (LMB + 1 + 2 + hold-drag aim + continuous recoil haptics!)
+        // GIANT Primary FIRE dome (LMB = Small + Large + Additional guns!)
         val fireCy = ((tgtTop + bodyBottom) * 0.5f).coerceIn(ordY + ordR + fireR + dp * 10f, bodyBottom - fireR - dp * 2f)
         controls.add(
             PadControl(
-                id = "fire", label = "FIRE", sub = "LMB•1•2", keys = listOf("lmb", "1", "2"),
-                kind = "combo", isDome = true, icon = "target", accent = Color.parseColor("#FF3B3B"),
+                id = "fire", label = "FIRE", sub = "LMB", keys = listOf("lmb"),
+                kind = "mouse", isDome = true, icon = "target", accent = Color.parseColor("#FF3B3B"),
                 cx = fireX, cy = fireCy, radius = fireR
             )
         )
@@ -850,7 +858,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
             )
             controls.add(
                 PadControl(
-                    id = "wt_look", label = "LOOK", sub = "C", keys = listOf("c"),
+                    id = "wt_look", label = "LOOK", sub = "DEL", keys = listOf("del"),
                     kind = "key", isDome = false, accent = Color.parseColor("#38BDF8"),
                     rect = RectF(cLeft + uW + utilGap, uY1, cLeft + uW * 2f + utilGap, bodyBottom)
                 )

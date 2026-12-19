@@ -31,24 +31,24 @@ object KbmProfiles {
 
     val PROFILES = listOf(
         ProfileMeta("jet", "JET/SIM", "Jet / Flight Sim", "Original Viper-style layout (T/G throttle, Space gun, F/U/Z/X)"),
-        ProfileMeta("wt_air", "WT AIR", "War Thunder — Air", "Dedicated Air Cockpit: Pitch (PgDn/PgUp), Throttle (W/S+WEP), Roll (A/D), Yaw (Q/E), Alt+H Hover, Giant FIRE (LMB+1+2), Bomb/Rocket/Zoom & Gyro Camera"),
+        ProfileMeta("wt_air", "WT AIR", "War Thunder — Air", "Exact Keymap: FIRE=LMB, BOMB=2, ROCKET=3, TARGET=Tab/U, ZOOM=Num0, LOOK=Del, MAP=M, STATS=N, PAUSE=P, Pitch=PgDn/PgUp, Hover=Alt+H"),
         ProfileMeta("wt_tank", "WT TANK", "War Thunder — Ground", "Tanks & SPAA (LMB cannon, Space MG, Shift sniper zoom, B binoc, G smoke, F repair, 5 arty, 6 exting)"),
         ProfileMeta("custom", "CUSTOM", "Custom Profile", "Start from any layout and remap any button to match your game")
     )
 
     private val PRESETS: Map<String, Map<String, KeyOverride>> = mapOf(
         "wt_air" to mapOf(
-            "top_esc" to KeyOverride("PAUSE", "ESC", listOf("esc")),
+            "top_esc" to KeyOverride("PAUSE", "P", listOf("p")),
             "r2_y" to KeyOverride("BAIL", "J•HOLD", listOf("j")),
             "wt_hover" to KeyOverride("HOVER", "ALT+H", listOf("alt", "h")),
             "wt_flaps" to KeyOverride("FLAPS", "F", listOf("f")),
             "wt_gear" to KeyOverride("GEAR", "G", listOf("g")),
-            "wt_airbk" to KeyOverride("AIRBK", "H", listOf("h")),
-            "wt_smoke" to KeyOverride("SMOKE", "L", listOf("l")),
+            "wt_airbk" to KeyOverride("HUD", "ALT+Z", listOf("alt", "z")),
+            "wt_smoke" to KeyOverride("LOCK U", "U", listOf("u")),
             "wt_map" to KeyOverride("MAP", "M", listOf("m")),
-            "wt_view" to KeyOverride("VIEW", "V", listOf("v")),
-            "wt_score" to KeyOverride("SCORE", "TAB", listOf("tab")),
-            "wt_rload" to KeyOverride("RLOAD", "R", listOf("r")),
+            "wt_view" to KeyOverride("LOOK", "MMB", listOf("mmb"), kind = "mouse"),
+            "wt_score" to KeyOverride("STATS", "N", listOf("n")),
+            "wt_rload" to KeyOverride("ESC", "MENU", listOf("esc")),
             "boost" to KeyOverride("WEP", "W", listOf("w")),
             "pit_up" to KeyOverride("PIT ▲", "PGDN", listOf("pgdn")),
             "pit_dn" to KeyOverride("PIT ▼", "PGUP", listOf("pgup")),
@@ -58,12 +58,12 @@ object KbmProfiles {
             "s" to KeyOverride("THR −", "S", listOf("s")),
             "a" to KeyOverride("ROLL L", "A", listOf("a")),
             "d" to KeyOverride("ROLL R", "D", listOf("d")),
-            "wt_bomb" to KeyOverride("BOMB", "SPACE", listOf("space")),
-            "wt_rkt" to KeyOverride("ROCKET", "R", listOf("r")),
-            "wt_zoom" to KeyOverride("ZOOM", "RMB", listOf("rmb"), kind = "mouse"),
-            "wt_tgt" to KeyOverride("TGT", "X", listOf("x")),
-            "wt_look" to KeyOverride("LOOK", "C", listOf("c")),
-            "fire" to KeyOverride("FIRE", "LMB•1•2", listOf("lmb", "1", "2"), kind = "combo")
+            "wt_bomb" to KeyOverride("BOMB", "2", listOf("2")),
+            "wt_rkt" to KeyOverride("ROCKET", "3", listOf("3")),
+            "wt_zoom" to KeyOverride("ZOOM", "NUM 0", listOf("num0")),
+            "wt_tgt" to KeyOverride("TARGET  •  TAB", "", listOf("tab")),
+            "wt_look" to KeyOverride("LOOK", "DEL", listOf("del")),
+            "fire" to KeyOverride("FIRE", "LMB", listOf("lmb"), kind = "mouse")
         ),
         "wt_tank" to mapOf(
             "top_esc" to KeyOverride("PAUSE", "ESC", listOf("esc")),
