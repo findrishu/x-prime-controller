@@ -19,5 +19,5 @@ if exist "%ADB%" (
     "%ADB%" reverse tcp:55556 tcp:55556 2>nul
 )
 
-echo Starting VoltPad PC Server...
+echo Starting X-PRIME PC Server...
 ".venv\Scripts\python.exe" main.py %*

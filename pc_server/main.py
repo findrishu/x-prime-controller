@@ -1,4 +1,4 @@
-"""PocketPad PC Server — GUI & CLI entry point."""
+"""X-PRIME PC Server — GUI & CLI entry point."""
 
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ class PocketPadApp:
             f"If your phone cannot find this PC on Wi-Fi:\n\n"
             f"1. Make sure both PC and phone are on the same Wi-Fi (not Guest network).\n"
             f"2. Run PowerShell as Administrator and allow UDP {self.server.bound_port}:\n"
-            f'   New-NetFirewallRule -DisplayName "PocketPad UDP" -Direction Inbound -Protocol UDP -LocalPort {self.server.bound_port} -Action Allow',
+            f'   New-NetFirewallRule -DisplayName "X-PRIME UDP" -Direction Inbound -Protocol UDP -LocalPort {self.server.bound_port} -Action Allow',
         )
 
     def _schedule_refresh(self) -> None:
@@ -222,20 +222,20 @@ class PocketPadApp:
 def run_cli(server: PocketPadServer) -> None:
     """Run server in headless terminal mode."""
     ips = get_local_ips()
-    print(f"PocketPad PC Server running on {', '.join(ips)}:{server.bound_port}")
+    print(f"X-PRIME PC Server running on {', '.join(ips)}:{server.bound_port}")
     print(f"Virtual Xbox 360: {'READY' if server.backend.xbox_available else 'UNAVAILABLE (KBM only)'}")
     print("Press Ctrl+C to stop.")
     try:
         while True:
             time.sleep(1.0)
     except KeyboardInterrupt:
-        print("\nStopping PocketPad server...")
+        print("\nStopping X-PRIME server...")
     finally:
         server.stop()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="PocketPad PC Game Controller Server")
+    parser = argparse.ArgumentParser(description="X-PRIME PC Game Controller Server")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"UDP port (default {DEFAULT_PORT})")
     parser.add_argument("--cli", action="store_true", help="Run without GUI window")
     parser.add_argument("--dry-run", action="store_true", help="Log inputs without injecting OS events")

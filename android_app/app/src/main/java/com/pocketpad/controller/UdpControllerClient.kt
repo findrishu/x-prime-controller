@@ -45,7 +45,7 @@ class UdpControllerClient(
     }
 
     private companion object {
-        const val TAG = "VoltPadNet"
+        const val TAG = "XPrimeNet"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -126,7 +126,7 @@ class UdpControllerClient(
                     soTimeout = 500
                 }
                 udpSocket = sock
-                udpRecvThread = Thread({ udpRecvLoop(sock) }, "VoltPad-UDP-Recv").apply {
+                udpRecvThread = Thread({ udpRecvLoop(sock) }, "XPrime-UDP-Recv").apply {
                     isDaemon = true
                     start()
                 }
@@ -257,7 +257,7 @@ class UdpControllerClient(
             lastPingSentMs = 0L
             lastSentState = Protocol.GamepadState()
 
-            tcpRecvThread = Thread({ tcpRecvLoop(sock) }, "VoltPad-TCP-Recv").apply {
+            tcpRecvThread = Thread({ tcpRecvLoop(sock) }, "XPrime-TCP-Recv").apply {
                 isDaemon = true
                 start()
             }
