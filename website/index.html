@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>X-PRIME — Turn Your Phone Into a Pro Xbox & PC Controller</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none'%3E%3Cpath d='M18 2L32 9.5V26.5L18 34L4 26.5V9.5L18 2Z' stroke='%234ADE80' stroke-width='2.4' fill='%230B0F0D'/%3E%3Cpath d='M11 11L18 18L25 11M11 25L18 18L25 25' stroke='%234ADE80' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='18' cy='18' r='2.8' fill='%234D7CFF'/%3E%3C/svg%3E" />
   <meta name="description" content="X-PRIME transforms up to 4 Android phones into ultra-low-latency 3D Xbox & Keyboard/Mouse PC game controllers over USB or Wi-Fi. 6 gaming modes, live recoil haptics, P1–P4 multiplayer." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,6 +32,7 @@
 
       <nav class="nav-links">
         <a href="#modes">Modes</a>
+        <a href="#gallery">Screenshots</a>
         <a href="#features">Tech</a>
         <a href="#multiplayer">P1–P4</a>
         <a href="#setup">Setup</a>
@@ -167,6 +169,46 @@
       </div>
     </section>
 
+    <!-- Live Device Screenshots Gallery -->
+    <section id="gallery" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">REAL DEVICE CAPTURES</span>
+        <h2>Live UI Screenshots</h2>
+        <p>Captured directly from an Android OLED phone running <strong>X-PRIME</strong> over USB Direct (2–5ms latency). Click any shot to zoom full screen.</p>
+      </div>
+
+      <div class="gallery-grid">
+        <figure class="shot-card shot-featured" data-zoom="screenshots/act.png" data-caption="ACT Mode — GTA V, RDR2 & Call of Duty (Hold-and-drag FIRE, ADS, OK/ENTER)">
+          <div class="shot-frame"><img src="screenshots/act.png" alt="X-PRIME ACT Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>ACT • GTA V / RDR2 / COD</strong><span>Dead-center bar • OK/ENTER • Recoil FIRE</span></figcaption>
+        </figure>
+        <figure class="shot-card shot-featured" data-zoom="screenshots/kbm.png" data-caption="KBM Mode — VIPER 11 & Vehicles (Grouped clusters, BOOST lock, sharp missile & fire icons)">
+          <div class="shot-frame"><img src="screenshots/kbm.png" alt="X-PRIME KBM Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>KBM • VIPER 11 / Vehicles</strong><span>BOOST lock • 0.4s safe EJECT • OK/ENTER</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/fly.png" data-caption="FLY Mode — Gravity-Vector Flight Yoke (1€ Filter, Artificial Horizon, MAX 100%)">
+          <div class="shot-frame"><img src="screenshots/fly.png" alt="X-PRIME FLY Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>FLY • Gravity Yoke</strong><span>1€ Filter • MAX 100% • Tilt Debug</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/fight.png" data-caption="FIGHT Mode — Tekken Arcade Deck (KB•TK toggle, 2×2 limbs, HEAT/RAGE & combos)">
+          <div class="shot-frame"><img src="screenshots/fight.png" alt="X-PRIME FIGHT Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>FIGHT • Tekken</strong><span>KB•TK • 1+2 / 3+4 / HEAT / RAGE</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/pad.png" data-caption="PAD Mode — Xbox Series 3D Gamepad (Expo sticks, rounded-square ABXY, analog triggers)">
+          <div class="shot-frame"><img src="screenshots/pad.png" alt="X-PRIME PAD Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>PAD • Xbox 3D</strong><span>Expo RS/LS • Analog LT/RT</span></figcaption>
+        </figure>
+        <figure class="shot-card" data-zoom="screenshots/race.png" data-caption="RACE Mode — Gyro Steering & Pedals (Degree HUD, Brake/Gas, Gears, Nitro)">
+          <div class="shot-frame"><img src="screenshots/race.png" alt="X-PRIME RACE Mode screenshot" loading="lazy" /></div>
+          <figcaption><strong>RACE • Gyro Steer</strong><span>Analog pedals • Gears • Nitro</span></figcaption>
+        </figure>
+        <figure class="shot-card shot-wide" data-zoom="screenshots/settings.png" data-caption="Settings Dashboard — OLED cards, live recoil haptics toggle & P1–P4 Player Slot selector">
+          <div class="shot-frame"><img src="screenshots/settings.png" alt="X-PRIME Settings dashboard screenshot" loading="lazy" /></div>
+          <figcaption><strong>Settings Dashboard</strong><span>OLED cards • AUTO | P1 | P2 | P3 | P4 multi-player slots</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
     <!-- Feature Cards -->
     <section id="features" class="section container">
       <div class="section-head">
@@ -288,6 +330,12 @@
       <p>© 2026 X-PRIME Project</p>
     </div>
   </footer>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" id="lightbox-close" aria-label="Close preview">✕</button>
+    <img id="lightbox-img" src="" alt="Screenshot preview" />
+    <p id="lightbox-caption"></p>
+  </div>
 
   <script src="script.js"></script>
 </body>

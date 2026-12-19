@@ -75,6 +75,7 @@ const tabs = document.querySelectorAll(".mode-tab");
 function renderMode(key) {
   const m = MODES[key];
   if (!m || !panel) return;
+  const imgSrc = `screenshots/${key}.png`;
   panel.innerHTML = `
     <div>
       <h3>${m.title}</h3>
@@ -94,7 +95,14 @@ function renderMode(key) {
         )
         .join("")}
     </div>
+    <div class="mode-shot" data-zoom="${imgSrc}" data-caption="${m.title} — Live phone screenshot">
+      <img src="${imgSrc}" alt="${m.title} screenshot" />
+    </div>
   `;
+  panel.querySelector(".mode-shot")?.addEventListener("click", (e) => {
+    const el = e.currentTarget;
+    openLightbox(el.dataset.zoom, el.dataset.caption);
+  });
 }
 
 tabs.forEach((tab) => {
@@ -167,6 +175,39 @@ trackpad?.addEventListener("pointermove", (e) => {
 });
 trackpad?.addEventListener("pointerleave", () => {
   if (padPulse) padPulse.textContent = "TAP OR PRESS";
+});
+
+// Fullscreen Lightbox for UI screenshots
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightbox-img");
+const lightboxCaption = document.getElementById("lightbox-caption");
+const lightboxClose = document.getElementById("lightbox-close");
+
+function openLightbox(src, caption) {
+  if (!lightbox || !lightboxImg) return;
+  lightboxImg.src = src;
+  if (lightboxCaption) lightboxCaption.textContent = caption || "";
+  lightbox.classList.add("open");
+  lightbox.setAttribute("aria-hidden", "false");
+}
+
+function closeLightbox() {
+  if (!lightbox) return;
+  lightbox.classList.remove("open");
+  lightbox.setAttribute("aria-hidden", "true");
+}
+
+document.querySelectorAll(".shot-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    openLightbox(card.dataset.zoom, card.dataset.caption);
+  });
+});
+lightboxClose?.addEventListener("click", closeLightbox);
+lightbox?.addEventListener("click", (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeLightbox();
 });
 
 // Copy command buttons
