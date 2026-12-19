@@ -253,6 +253,11 @@ class TouchpadKeyboardView @JvmOverloads constructor(
 
     private fun layoutControls(w: Float, h: Float) {
         controls.clear()
+        if (activeProfileId == "wt_air") {
+            layoutWarThunderAir(w, h)
+            applyProfileOverrides()
+            return
+        }
         val sc = controlScale.coerceIn(0.78f, 1.22f)
         val pad = min(w, h) * 0.030f
 
@@ -590,6 +595,10 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         }
 
         // Apply active game profile & user custom key overrides
+        applyProfileOverrides()
+    }
+
+    private fun applyProfileOverrides() {
         for (i in controls.indices) {
             val c = controls[i]
             if (c.kind != "key" && c.kind != "mouse" && c.kind != "combo") continue
@@ -600,6 +609,302 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 keys = if (ov.keys.isNotEmpty()) ov.keys else c.keys,
                 kind = ov.kind
             )
+        }
+    }
+
+    /**
+     * Dedicated War Thunder Air Cockpit layout (Simplified / Relative controls):
+     * - Top bar:   PAUSE | BAIL (hold)  |  HOVER FLAPS GEAR AIRBK SMOKE MAP VIEW SCORE  |  RLOAD
+     * - Left wing: [LOCK/WEP + PITCH ▲/▼ (PgDn/PgUp)]  +  [YAW L/R (Q/E) + THROTTLE ▲/▼ (W/S)]
+     * - Center:    Wide Gyro/Touch Aim Trackpad + [WT AIR ▾ | GYRO ON] + [L | LOOK C | TYPE | OK | R]
+     * - Right wing:[BOMB | ROCKET | ZOOM | TGT]  +  [ROLL L/R (A/D)]  +  [GIANT FIRE (LMB•1•2)]
+     */
+    private fun layoutWarThunderAir(w: Float, h: Float) {
+        val sc = controlScale.coerceIn(0.78f, 1.22f)
+        val pad = min(w, h) * 0.026f
+
+        data class TopSpec(val id: String, val key: List<String>, val label: String, val sub: String, val color: Int)
+
+        val topH = (h * 0.082f).coerceIn(dp * 30f, dp * 42f)
+        val topY = pad * 0.50f
+        val topGap = w * 0.0065f
+        val dangerGap = w * 0.024f
+
+        val topSpecs = listOf(
+            TopSpec("top_esc", listOf("esc"), "PAUSE", "ESC", Color.parseColor("#FF4545")),
+            TopSpec("r2_y", listOf("j"), "BAIL", "J•HOLD", Color.parseColor("#FF2A2A")),
+            TopSpec("wt_hover", listOf("alt", "h"), "HOVER", "ALT+H", Color.parseColor("#38BDF8")),
+            TopSpec("wt_flaps", listOf("f"), "FLAPS", "F", Color.parseColor("#4ADE80")),
+            TopSpec("wt_gear", listOf("g"), "GEAR", "G", Color.parseColor("#86EFAC")),
+            TopSpec("wt_airbk", listOf("h"), "AIRBK", "H", Color.parseColor("#FB923C")),
+            TopSpec("wt_smoke", listOf("l"), "SMOKE", "L", Color.parseColor("#FACC15")),
+            TopSpec("wt_map", listOf("m"), "MAP", "M", Color.parseColor("#60A5FA")),
+            TopSpec("wt_view", listOf("v"), "VIEW", "V", Color.parseColor("#C084FC")),
+            TopSpec("wt_score", listOf("tab"), "SCORE", "TAB", Color.parseColor("#E2E8F0")),
+            TopSpec("wt_rload", listOf("r"), "RLOAD", "R", Color.parseColor("#FFD800"))
+        )
+        val totalGaps = topGap * (topSpecs.size - 3) + dangerGap * 2f
+        val pillW = (w - pad * 2f - totalGaps) / topSpecs.size
+        var tx = pad
+        topSpecs.forEachIndexed { idx, spec ->
+            controls.add(
+                PadControl(
+                    id = spec.id, label = spec.label, sub = spec.sub, keys = spec.key,
+                    kind = "key", isDome = false, accent = spec.color,
+                    rect = RectF(tx, topY, tx + pillW, topY + topH)
+                )
+            )
+            tx += pillW + if (idx == 1 || idx == topSpecs.size - 2) dangerGap else topGap
+        }
+
+        val bodyTop = topY + topH + pad * 0.7f
+        val bodyBottom = h - pad
+        val bodyH = bodyBottom - bodyTop
+        val bodyMidY = (bodyTop + bodyBottom) * 0.5f
+
+        val gap = dp * 10f
+        val sq = (min(w * 0.088f, bodyH * 0.34f) * sc).coerceIn(dp * 48f, dp * 86f)
+        val pitW = (sq * 0.90f).coerceIn(dp * 46f, dp * 78f)
+        val pitH = (sq * 0.90f).coerceIn(dp * 46f, dp * 78f)
+        val lockH = (h * 0.062f).coerceIn(dp * 22f, dp * 30f)
+        val wepR = (pitW * 0.44f).coerceIn(dp * 21f, dp * 34f)
+
+        // ==== LEFT WING: [LOCK + WEP + PITCH ▲/▼]  +  [YAW L/R + THR ▲/▼] ====
+        val leftX1 = pad + pitW * 0.5f
+        val leftX2 = pad + pitW + gap + sq * 0.5f
+        val leftEnd = pad + pitW + gap + sq
+
+        // Outer left column: LOCK -> WEP -> PIT ▲ (PgDn) -> PIT ▼ (PgUp)
+        val lGap = dp * 8f
+        val col1H = lockH + lGap + wepR * 2f + lGap + pitH * 2f + lGap
+        var ly = (bodyMidY - col1H * 0.5f).coerceAtLeast(bodyTop)
+        controls.add(
+            PadControl(
+                id = "boost_lock", label = "LOCK", sub = "", keys = emptyList(),
+                kind = "boost_lock", isDome = false, accent = Color.parseColor("#FB923C"),
+                rect = RectF(leftX1 - pitW * 0.5f, ly, leftX1 + pitW * 0.5f, ly + lockH)
+            )
+        )
+        ly += lockH + lGap
+        controls.add(
+            PadControl(
+                id = "boost", label = "WEP", sub = "W", keys = listOf("w"),
+                kind = "key", isDome = true, icon = "flame", accent = Color.parseColor("#FB923C"),
+                cx = leftX1, cy = ly + wepR, radius = wepR
+            )
+        )
+        ly += wepR * 2f + lGap
+        controls.add(
+            PadControl(
+                id = "pit_up", label = "PGDN", sub = "PIT ▲", keys = listOf("pgdn"),
+                kind = "key", isDome = false, arrowDir = "UP", accent = Color.parseColor("#38BDF8"),
+                isSlideGroup = "PIT",
+                rect = RectF(leftX1 - pitW * 0.5f, ly, leftX1 + pitW * 0.5f, ly + pitH),
+                cx = leftX1, cy = ly + pitH * 0.5f, radius = pitW * 0.5f
+            )
+        )
+        ly += pitH + lGap
+        controls.add(
+            PadControl(
+                id = "pit_dn", label = "PGUP", sub = "PIT ▼", keys = listOf("pgup"),
+                kind = "key", isDome = false, arrowDir = "DN", accent = Color.parseColor("#38BDF8"),
+                isSlideGroup = "PIT",
+                rect = RectF(leftX1 - pitW * 0.5f, ly, leftX1 + pitW * 0.5f, ly + pitH),
+                cx = leftX1, cy = ly + pitH * 0.5f, radius = pitW * 0.5f
+            )
+        )
+
+        // Inner left column: YAW L/R (Q/E) above big square THR + (W) / THR − (S)
+        val yawH = lockH * 1.18f
+        val yawGap = dp * 5f
+        val yawW = (sq - yawGap) * 0.5f
+        val wsGap = dp * 12f
+        val col2H = yawH + dp * 10f + sq * 2f + wsGap
+        val col2Top = (bodyMidY - col2H * 0.5f).coerceAtLeast(bodyTop)
+        controls.add(
+            PadControl(
+                id = "top_q", label = "YAW L", sub = "Q", keys = listOf("q"),
+                kind = "key", isDome = false, accent = Color.parseColor("#E2E8F0"),
+                rect = RectF(leftX2 - sq * 0.5f, col2Top, leftX2 - sq * 0.5f + yawW, col2Top + yawH)
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "top_e", label = "YAW R", sub = "E", keys = listOf("e"),
+                kind = "key", isDome = false, accent = Color.parseColor("#E2E8F0"),
+                rect = RectF(leftX2 + yawGap * 0.5f, col2Top, leftX2 + sq * 0.5f, col2Top + yawH)
+            )
+        )
+        val wTop = col2Top + yawH + dp * 10f
+        controls.add(
+            PadControl(
+                id = "w", label = "THR +", sub = "W", keys = listOf("w"),
+                kind = "key", isDome = false, arrowDir = "UP", accent = Color.WHITE,
+                isSlideGroup = "WS",
+                rect = RectF(leftX2 - sq * 0.5f, wTop, leftX2 + sq * 0.5f, wTop + sq),
+                cx = leftX2, cy = wTop + sq * 0.5f, radius = sq * 0.5f
+            )
+        )
+        val sTop = wTop + sq + wsGap
+        controls.add(
+            PadControl(
+                id = "s", label = "THR −", sub = "S", keys = listOf("s"),
+                kind = "key", isDome = false, arrowDir = "DN", accent = Color.WHITE,
+                isSlideGroup = "WS",
+                rect = RectF(leftX2 - sq * 0.5f, sTop, leftX2 + sq * 0.5f, sTop + sq),
+                cx = leftX2, cy = sTop + sq * 0.5f, radius = sq * 0.5f
+            )
+        )
+
+        // ==== RIGHT WING: [BOMB | ROCKET | ZOOM | TGT] + [ROLL A / D] + [GIANT FIRE] ====
+        val fireR = (min(w * 0.068f, bodyH * 0.21f) * sc).coerceIn(dp * 38f, dp * 64f)
+        val rightW = sq * 2f + gap * 2f + fireR * 2.05f
+        val rightStart = w - pad - rightW
+        val aX = rightStart + sq * 0.5f
+        val dX = aX + sq + gap
+        val fireX = dX + sq * 0.5f + gap + fireR * 1.04f
+
+        // Upper Ordnance & Sight Row: BOMB (Space) | ROCKET (R) | ZOOM (RMB) + TGT pill
+        val ordR = (min(sq * 0.44f, bodyH * 0.145f)).coerceIn(dp * 24f, dp * 40f)
+        val ordY = bodyTop + ordR + dp * 6f
+        controls.add(
+            PadControl(
+                id = "wt_bomb", label = "BOMB", sub = "SPACE", keys = listOf("space"),
+                kind = "key", isDome = true, icon = "missile", accent = Color.parseColor("#FB923C"),
+                cx = aX, cy = ordY, radius = ordR
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "wt_rkt", label = "ROCKET", sub = "R", keys = listOf("r"),
+                kind = "key", isDome = true, icon = "flare", accent = Color.parseColor("#FACC15"),
+                cx = dX, cy = ordY, radius = ordR
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "wt_zoom", label = "ZOOM", sub = "RMB", keys = listOf("rmb"),
+                kind = "mouse", isDome = true, icon = "eye", accent = Color.parseColor("#38BDF8"),
+                cx = fireX, cy = ordY, radius = ordR
+            )
+        )
+
+        // TGT quick pill tucked neatly between ord row and ROLL buttons
+        val tgtTop = ordY + ordR + dp * 10f
+        val tgtH = (lockH * 1.05f).coerceIn(dp * 22f, dp * 30f)
+        val adW = sq * 2f + gap
+        controls.add(
+            PadControl(
+                id = "wt_tgt", label = "TARGET  •  X", sub = "", keys = listOf("x"),
+                kind = "key", isDome = false, accent = Color.parseColor("#FACC15"),
+                rect = RectF(aX - sq * 0.5f, tgtTop, aX - sq * 0.5f + adW, tgtTop + tgtH)
+            )
+        )
+
+        // Roll A / D square buttons
+        val adCy = (bodyBottom - sq * 0.52f).coerceAtLeast(tgtTop + tgtH + dp * 10f + sq * 0.5f)
+        controls.add(
+            PadControl(
+                id = "a", label = "ROLL L", sub = "A", keys = listOf("a"),
+                kind = "key", isDome = false, arrowDir = "L", accent = Color.WHITE,
+                isSlideGroup = "AD",
+                rect = RectF(aX - sq * 0.5f, adCy - sq * 0.5f, aX + sq * 0.5f, adCy + sq * 0.5f),
+                cx = aX, cy = adCy, radius = sq * 0.5f
+            )
+        )
+        controls.add(
+            PadControl(
+                id = "d", label = "ROLL R", sub = "D", keys = listOf("d"),
+                kind = "key", isDome = false, arrowDir = "R", accent = Color.WHITE,
+                isSlideGroup = "AD",
+                rect = RectF(dX - sq * 0.5f, adCy - sq * 0.5f, dX + sq * 0.5f, adCy + sq * 0.5f),
+                cx = dX, cy = adCy, radius = sq * 0.5f
+            )
+        )
+
+        // GIANT Primary FIRE dome (LMB + 1 + 2 + hold-drag aim + continuous recoil haptics!)
+        val fireCy = ((tgtTop + bodyBottom) * 0.5f).coerceIn(ordY + ordR + fireR + dp * 10f, bodyBottom - fireR - dp * 2f)
+        controls.add(
+            PadControl(
+                id = "fire", label = "FIRE", sub = "LMB•1•2", keys = listOf("lmb", "1", "2"),
+                kind = "combo", isDome = true, icon = "target", accent = Color.parseColor("#FF3B3B"),
+                cx = fireX, cy = fireCy, radius = fireR
+            )
+        )
+
+        // ==== CENTER: Wide Aim / Gyro-Look Trackpad + Utility Row ====
+        val cLeft = leftEnd + pad * 0.9f
+        val cRight = rightStart - pad * 0.9f
+        if (cRight - cLeft > dp * 90f) {
+            val utilH = (h * 0.102f).coerceIn(dp * 34f, dp * 46f)
+            val utilGap = pad * 0.45f
+            trackpadRect.set(cLeft, bodyTop + pad * 0.2f, cRight, bodyBottom - utilH - utilGap)
+
+            val uY1 = trackpadRect.bottom + utilGap
+            val uW = (trackpadRect.width() - utilGap * 4f) / 5f
+            controls.add(
+                PadControl(
+                    id = "mb_left", label = "L", sub = "", keys = listOf("left"),
+                    kind = "mouse", isDome = false, rect = RectF(cLeft, uY1, cLeft + uW, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "wt_look", label = "LOOK", sub = "C", keys = listOf("c"),
+                    kind = "key", isDome = false, accent = Color.parseColor("#38BDF8"),
+                    rect = RectF(cLeft + uW + utilGap, uY1, cLeft + uW * 2f + utilGap, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "type", label = "TYPE", sub = "", keys = emptyList(),
+                    kind = "type", isDome = false, rect = RectF(cLeft + (uW + utilGap) * 2f, uY1, cLeft + uW * 3f + utilGap * 2f, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "enter_ok", label = "OK", sub = "ENTER", keys = listOf("enter"),
+                    kind = "key", isDome = false, accent = Color.parseColor("#4ADE80"),
+                    rect = RectF(cLeft + (uW + utilGap) * 3f, uY1, cLeft + uW * 4f + utilGap * 3f, bodyBottom)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "mb_right", label = "R", sub = "", keys = listOf("right"),
+                    kind = "mouse", isDome = false, rect = RectF(cRight - uW, uY1, cRight, bodyBottom)
+                )
+            )
+
+            // Top-center Profile & Gyro pills inside trackpad
+            val pMeta = KbmProfiles.getProfileMeta(activeProfileId)
+            val pGap = dp * 6f
+            val avail = (trackpadRect.width() - dp * 14f).coerceAtLeast(dp * 120f)
+            val pW = (avail * 0.52f).coerceIn(dp * 80f, dp * 134f)
+            val gW = (avail * 0.44f).coerceIn(dp * 68f, dp * 108f)
+            val startX = trackpadRect.centerX() - (pW + pGap + gW) * 0.5f
+            val pH = dp * 24f
+            val pTop = trackpadRect.top + dp * 8f
+            controls.add(
+                PadControl(
+                    id = "kbm_profile", label = "${pMeta.shortName} ▾", sub = "", keys = emptyList(),
+                    kind = "profile", isDome = false, accent = Color.parseColor("#76B900"),
+                    rect = RectF(startX, pTop, startX + pW, pTop + pH)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "kbm_gyro",
+                    label = if (gyroCameraEnabled) "GYRO ON" else "GYRO OFF",
+                    sub = "",
+                    keys = emptyList(),
+                    kind = "gyro_toggle",
+                    isDome = false,
+                    accent = if (gyroCameraEnabled) Color.parseColor("#92E000") else Color.parseColor("#94A3B8"),
+                    rect = RectF(startX + pW + pGap, pTop, startX + pW + pGap + gW, pTop + pH)
+                )
+            )
+        } else {
+            trackpadRect.setEmpty()
         }
     }
 
@@ -638,8 +943,13 @@ class TouchpadKeyboardView @JvmOverloads constructor(
             canvas.drawRoundRect(trackpadRect, rad, rad, strokePaint)
 
             subPaint.textSize = 9f * dp
-            subPaint.color = Color.parseColor("#52525B")
-            canvas.drawText("LOOK / MOUSE", trackpadRect.centerX(), trackpadRect.bottom - 10f * dp, subPaint)
+            subPaint.color = if (activeProfileId == "wt_air" && gyroCameraEnabled) Color.parseColor("#76B900") else Color.parseColor("#52525B")
+            val padHint = when {
+                activeProfileId == "wt_air" && gyroCameraEnabled -> "TILT PHONE TO AIM / LOOK  •  OR DRAG"
+                activeProfileId == "wt_air" -> "TOUCH TO AIM / LOOK  •  2-FINGER SCROLL = THROTTLE"
+                else -> "LOOK / MOUSE"
+            }
+            canvas.drawText(padHint, trackpadRect.centerX(), trackpadRect.bottom - 10f * dp, subPaint)
         }
 
         // Draw all 3D domes & beveled keycaps
@@ -666,18 +976,18 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     }
                 }
             } else if (c.arrowDir.isNotEmpty()) {
-                // Rounded-square Xbox 3D movement buttons (W/S/A/D)
+                // Rounded-square Xbox 3D movement buttons (W/S/A/D + Pitch PGDN/PGUP)
                 Ui3D.drawXboxSquare3D(
-                    canvas, c.rect, c.rect.width() * 0.24f, Color.WHITE, pressed, dp,
+                    canvas, c.rect, c.rect.width() * 0.24f, c.accent, pressed, dp,
                     fillPaint, strokePaint
                 )
                 val yOff = if (pressed) 2.2f * dp else -0.6f * dp
-                val tint = if (pressed) Color.BLACK else Color.WHITE
-                val s = (c.radius * 0.39f * iconScale).coerceIn(c.radius * 0.28f, c.radius * 0.48f)
-                drawArrowGlyph(canvas, c.cx, c.cy - c.radius * 0.11f + yOff, s, c.arrowDir, tint)
-                subPaint.textSize = c.radius * 0.25f
-                subPaint.color = if (pressed) Color.parseColor("#171717") else Color.parseColor("#A1A1AA")
-                canvas.drawText(c.label, c.cx, c.cy + c.radius * 0.66f + yOff, subPaint)
+                val tint = if (pressed) Color.BLACK else c.accent
+                val s = (c.radius * 0.37f * iconScale).coerceIn(c.radius * 0.26f, c.radius * 0.46f)
+                drawArrowGlyph(canvas, c.cx, c.cy - c.radius * 0.14f + yOff, s, c.arrowDir, tint)
+                subPaint.textSize = (c.radius * 0.22f).coerceIn(dp * 8f, dp * 12f)
+                subPaint.color = if (pressed) Color.parseColor("#171717") else Color.parseColor("#D4D4D8")
+                canvas.drawText(c.label, c.cx, c.cy + c.radius * 0.64f + yOff, subPaint)
             } else {
                 val isEsc = c.id == "top_esc"
                 val isEject = c.id == "r2_y"
@@ -934,7 +1244,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                                 Haptics.heavy(context, hapticsEnabled)
                             }
                         }
-                        "brake", "top_b" -> {
+                        "brake", "top_b", "s" -> {
                             if (boostLocked) setBoostLock(false)
                             Haptics.click(context, hapticsEnabled)
                         }
@@ -946,8 +1256,8 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                             fireOffsetY = 0f
                             Haptics.startFireLoop(context, hapticsEnabled)
                         }
-                        "msl" -> Haptics.heavy(context, hapticsEnabled)
-                        "flare" -> Haptics.doublePulse(context, hapticsEnabled)
+                        "msl", "wt_bomb" -> Haptics.heavy(context, hapticsEnabled)
+                        "flare", "wt_rkt" -> Haptics.doublePulse(context, hapticsEnabled)
                         else -> Haptics.click(context, hapticsEnabled)
                     }
                     emitControl(hit, true)
