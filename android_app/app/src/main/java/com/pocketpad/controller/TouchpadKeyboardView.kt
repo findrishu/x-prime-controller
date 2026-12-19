@@ -920,41 +920,61 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         super.onDraw(canvas)
         canvas.drawColor(Color.BLACK)
 
-        // Subtle center look-around glass trackpad
+        // Subtle center (or full-screen in WT AIR!) look-around glass trackpad
         if (!trackpadRect.isEmpty) {
+            val isFullAim = activeProfileId == "wt_air"
             val padActive = trackpadPointers.isNotEmpty()
-            val rad = 16f * dp
-            fillPaint.color = Color.parseColor("#08080B")
-            canvas.drawRoundRect(trackpadRect, rad, rad, fillPaint)
+            if (isFullAim) {
+                // Full-screen OLED capacitive aim canvas behind all floating cockpit controls
+                val fullRect = RectF(4f * dp, trackpadRect.top - 4f * dp, width - 4f * dp, height - 4f * dp)
+                fillPaint.color = Color.parseColor("#050608")
+                canvas.drawRoundRect(fullRect, 14f * dp, 14f * dp, fillPaint)
 
-            // Micro-dot grid
-            fillPaint.color = Color.parseColor("#1B1B20")
-            for (c in 1..3) {
-                val dx = trackpadRect.left + trackpadRect.width() * (c / 4f)
-                for (r in 1..3) {
-                    val dy = trackpadRect.top + trackpadRect.height() * (r / 4f)
-                    canvas.drawCircle(dx, dy, 1.4f * dp, fillPaint)
+                // Subtle full-width micro-dot aiming grid
+                fillPaint.color = Color.parseColor("#181A1F")
+                for (c in 1..9) {
+                    val dx = fullRect.left + fullRect.width() * (c / 10f)
+                    for (r in 1..4) {
+                        val dy = fullRect.top + fullRect.height() * (r / 5f)
+                        canvas.drawCircle(dx, dy, 1.3f * dp, fillPaint)
+                    }
                 }
+                strokePaint.strokeWidth = (if (padActive) 1.5f else 0.9f) * dp
+                strokePaint.color = if (padActive) Color.argb(120, 118, 185, 0) else Color.parseColor("#1C2218")
+                canvas.drawRoundRect(fullRect, 14f * dp, 14f * dp, strokePaint)
+            } else {
+                val rad = 16f * dp
+                fillPaint.color = Color.parseColor("#08080B")
+                canvas.drawRoundRect(trackpadRect, rad, rad, fillPaint)
+
+                // Micro-dot grid
+                fillPaint.color = Color.parseColor("#1B1B20")
+                for (c in 1..3) {
+                    val dx = trackpadRect.left + trackpadRect.width() * (c / 4f)
+                    for (r in 1..3) {
+                        val dy = trackpadRect.top + trackpadRect.height() * (r / 4f)
+                        canvas.drawCircle(dx, dy, 1.4f * dp, fillPaint)
+                    }
+                }
+                strokePaint.strokeWidth = (if (padActive) 1.4f else 1f) * dp
+                strokePaint.color = if (padActive) Color.parseColor("#52525B") else Color.parseColor("#222228")
+                canvas.drawRoundRect(trackpadRect, rad, rad, strokePaint)
             }
 
             // Finger glow indicator
             for (pt in trackpadPointers.values) {
-                fillPaint.color = Color.argb(38, 255, 255, 255)
+                fillPaint.color = if (isFullAim) Color.argb(34, 146, 224, 0) else Color.argb(38, 255, 255, 255)
                 canvas.drawCircle(pt.first, pt.second, 22f * dp, fillPaint)
                 strokePaint.strokeWidth = 1.2f * dp
-                strokePaint.color = Color.argb(145, 255, 255, 255)
+                strokePaint.color = if (isFullAim) Color.argb(165, 146, 224, 0) else Color.argb(145, 255, 255, 255)
                 canvas.drawCircle(pt.first, pt.second, 22f * dp, strokePaint)
             }
 
-            strokePaint.strokeWidth = (if (padActive) 1.4f else 1f) * dp
-            strokePaint.color = if (padActive) Color.parseColor("#52525B") else Color.parseColor("#222228")
-            canvas.drawRoundRect(trackpadRect, rad, rad, strokePaint)
-
             subPaint.textSize = 9f * dp
-            subPaint.color = if (activeProfileId == "wt_air" && gyroCameraEnabled) Color.parseColor("#76B900") else Color.parseColor("#52525B")
+            subPaint.color = if (isFullAim && gyroCameraEnabled) Color.parseColor("#76B900") else Color.parseColor("#52525B")
             val padHint = when {
-                activeProfileId == "wt_air" && gyroCameraEnabled -> "TILT PHONE TO AIM / LOOK  •  OR DRAG"
-                activeProfileId == "wt_air" -> "TOUCH TO AIM / LOOK  •  2-FINGER SCROLL = THROTTLE"
+                isFullAim && gyroCameraEnabled -> "FULL-SCREEN AIM + GYRO  •  2-FINGER SCROLL = THROTTLE"
+                isFullAim -> "FULL-SCREEN TOUCH AIM  •  2-FINGER SCROLL = THROTTLE"
                 else -> "LOOK / MOUSE"
             }
             canvas.drawText(padHint, trackpadRect.centerX(), trackpadRect.bottom - 10f * dp, subPaint)
@@ -1269,7 +1289,8 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                         else -> Haptics.click(context, hapticsEnabled)
                     }
                     emitControl(hit, true)
-                } else if (!trackpadRect.isEmpty && trackpadRect.contains(x, y)) {
+                } else if (activeProfileId == "wt_air" || (!trackpadRect.isEmpty && trackpadRect.contains(x, y))) {
+                    // In WT AIR, ANY empty area on the entire screen acts as a seamless look/mouse surface!
                     if (trackpadPointers.isEmpty()) {
                         trackpadDownTime = System.currentTimeMillis()
                         trackpadMovedDist = 0f
