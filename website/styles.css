@@ -261,7 +261,7 @@ body {
   background: transparent;
   background-size: 400%;
   color: #fff;
-  border: 1px solid rgba(74, 222, 128, 0.58);
+  border: 1px solid rgba(118, 185, 0, 0.72);
   cursor: pointer;
   text-decoration: none;
   font-family: var(--font-display);
@@ -269,12 +269,12 @@ body {
   font-weight: 700;
   letter-spacing: 0.06em;
   transition: all 0.2s cubic-bezier(0.23, 1, 0.320, 1);
-  box-shadow: 0 0 22px rgba(74, 222, 128, 0.18);
+  box-shadow: 0 0 22px rgba(118, 185, 0, 0.22);
 }
 
 .xp-dl-button:hover {
-  color: #031107;
-  box-shadow: 0 0 32px rgba(74, 222, 128, 0.42);
+  color: #050a00;
+  box-shadow: 0 0 34px rgba(118, 185, 0, 0.50);
 }
 
 .xp-dl-button:hover::before {
@@ -298,8 +298,8 @@ body {
   border-radius: inherit;
   background: linear-gradient(
     82.3deg,
-    rgba(34, 197, 94, 1) 10.8%,
-    rgba(74, 222, 128, 1) 94.3%
+    #76B900 10.8%,
+    #92E000 94.3%
   );
   transition: all 0.6s cubic-bezier(0.23, 1, 0.320, 1);
 }
