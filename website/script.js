@@ -278,62 +278,40 @@ iconCards.forEach((btn) => {
   });
 });
 
-// Interactive Wi-Fi Switch simulation
-const wifiToggle = document.getElementById("xp-wifi-checkbox");
-const connPill = document.getElementById("conn-pill");
-const connLabel = document.getElementById("conn-label");
-wifiToggle?.addEventListener("change", () => {
-  const online = wifiToggle.checked;
-  connPill.classList.toggle("offline", !online);
-  connLabel.textContent = online ? "P1 • USB • 2ms" : "DISCONNECTED";
-});
+// ==== Hero Real App Phone Preview Switcher ====
+const heroAppImg = document.getElementById("hero-app-img");
+const heroShotLabel = document.getElementById("hero-shot-label");
+const heroPills = Array.from(document.querySelectorAll(".hp-pill"));
+let heroIdx = 0;
+let heroAutoTimer = null;
 
-// Interactive Mini Controller Deck
-const frame = document.querySelector(".console-frame");
-const lastInput = document.getElementById("last-input");
-let recoilTimer = null;
+function showHeroShot(idx) {
+  const pill = heroPills[idx];
+  if (!pill || !heroAppImg) return;
+  heroIdx = idx;
+  heroPills.forEach((p, i) => p.classList.toggle("active", i === idx));
+  heroAppImg.classList.add("fading");
+  setTimeout(() => {
+    heroAppImg.src = pill.dataset.shot || "screenshots/act.png";
+    heroAppImg.alt = pill.dataset.label || "X-PRIME preview";
+    if (heroShotLabel) heroShotLabel.textContent = pill.dataset.label || "";
+    heroAppImg.classList.remove("fading");
+  }, 120);
+}
 
-document.querySelectorAll(".sq-key").forEach((btn) => {
-  const key = btn.dataset.key || btn.textContent.trim();
-  const isFire = btn.classList.contains("sq-fire");
-
-  const press = () => {
-    btn.classList.add("pressed");
-    if (lastInput) lastInput.textContent = `INPUT: ${key}`;
-    if (isFire && !recoilTimer) {
-      recoilTimer = setInterval(() => {
-        frame?.classList.remove("shake");
-        void frame?.offsetWidth;
-        frame?.classList.add("shake");
-      }, 95);
-    }
-  };
-  const release = () => {
-    btn.classList.remove("pressed");
-    if (isFire && recoilTimer) {
-      clearInterval(recoilTimer);
-      recoilTimer = null;
-      frame?.classList.remove("shake");
-    }
-  };
-  btn.addEventListener("pointerdown", press);
-  btn.addEventListener("pointerup", release);
-  btn.addEventListener("pointerleave", release);
-  btn.addEventListener("pointercancel", release);
+heroPills.forEach((pill, idx) => {
+  pill.addEventListener("click", () => {
+    showHeroShot(idx);
+    if (heroAutoTimer) clearInterval(heroAutoTimer);
+    heroAutoTimer = setInterval(() => showHeroShot((heroIdx + 1) % heroPills.length), 3600);
+  });
 });
-
-const trackpad = document.getElementById("mini-trackpad");
-const padPulse = document.getElementById("pad-pulse");
-trackpad?.addEventListener("pointermove", (e) => {
-  if (!padPulse) return;
-  const r = trackpad.getBoundingClientRect();
-  const x = Math.round(((e.clientX - r.left) / r.width) * 100 - 50);
-  const y = Math.round(((e.clientY - r.top) / r.height) * 100 - 50);
-  padPulse.textContent = `AIM ΔX:${x >= 0 ? "+" : ""}${x} ΔY:${y >= 0 ? "+" : ""}${y}`;
+heroAppImg?.addEventListener("click", () => {
+  openLightbox(heroAppImg.src, heroShotLabel?.textContent || "X-PRIME Live App Preview");
 });
-trackpad?.addEventListener("pointerleave", () => {
-  if (padPulse) padPulse.textContent = "TAP OR PRESS";
-});
+if (heroPills.length > 0) {
+  heroAutoTimer = setInterval(() => showHeroShot((heroIdx + 1) % heroPills.length), 3600);
+}
 
 // Fullscreen Lightbox for UI screenshots
 const lightbox = document.getElementById("lightbox");

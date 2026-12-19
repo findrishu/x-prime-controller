@@ -470,6 +470,98 @@ body {
   color: #3f4658;
 }
 
+/* Real App 3D Phone Mockup */
+.phone-mockup {
+  padding: 14px;
+  border-radius: 30px;
+  background: linear-gradient(155deg, #1b1e28 0%, #090a0e 45%, #12141c 100%);
+  border: 1px solid #353b4d;
+  box-shadow:
+    0 36px 86px rgba(0, 0, 0, 0.94),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 0 48px rgba(77, 124, 255, 0.16);
+}
+.phone-bezel {
+  position: relative;
+  border-radius: 20px;
+  padding: 7px;
+  background: #020305;
+  border: 1px solid #242937;
+  transform: translateZ(26px);
+  overflow: hidden;
+}
+.phone-cam {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #334155 0%, #0f172a 70%);
+  border: 1px solid #1e293b;
+  z-index: 3;
+}
+.phone-screen {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 2392 / 1080;
+  cursor: zoom-in;
+}
+.phone-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.25s ease, transform 0.35s ease;
+}
+.phone-screen img.fading { opacity: 0.25; transform: scale(0.985); }
+.phone-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 42%, rgba(77, 124, 255, 0.05) 100%);
+  pointer-events: none;
+}
+.phone-bar {
+  margin-top: 12px;
+  transform: translateZ(16px);
+}
+.phone-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.hp-pill {
+  background: #0d1017;
+  border: 1px solid #252b3b;
+  color: #94a3b8;
+  font-family: var(--font-display);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.hp-pill:hover { color: #fff; border-color: #475569; }
+.hp-pill.active {
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  color: #041108;
+  border-color: #4ade80;
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.32);
+}
+.phone-telemetry {
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 0.68rem;
+  color: #cbd5e1;
+}
+.live-tag { color: var(--green); }
+
 .console-telemetry {
   margin-top: 14px;
   padding-top: 12px;
