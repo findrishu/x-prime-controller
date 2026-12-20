@@ -476,7 +476,7 @@ class MainActivity : Activity(), UdpControllerClient.Listener {
                 prefs.edit().putBoolean("fly_wt_mode", enabled).apply()
                 Toast.makeText(
                     this@MainActivity,
-                    if (enabled) "FLY: War Thunder (RT=FIRE, Wheel=Throttle)" else "FLY: Viper / Sim (RT=Throttle)",
+                    if (enabled) "FLY: Pure Xbox (WT XBOX — no KB/mouse clash)" else "FLY: Viper / Sim (RT=Throttle)",
                     Toast.LENGTH_SHORT
                 ).show()
             }

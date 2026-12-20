@@ -69,7 +69,7 @@ class FlightView @JvmOverloads constructor(
     var onThrottleScroll: ((Float) -> Unit)? = null // War Thunder Mouse-Wheel Throttle axis (never triggers RT guns!)
     var onRequestDebugDialog: (() -> Unit)? = null
     var onTelemetryUpdated: ((Telemetry) -> Unit)? = null
-    var wtMode: Boolean = true // true = War Thunder Xbox map (RT=FIRE, Wheel=Throttle), false = Viper/SIM (RT=Throttle)
+    var wtMode: Boolean = true // true = 100% pure Xbox One / XInput for War Thunder (zero SendInput clash!), false = Viper/SIM
     var onWtModeChanged: ((Boolean) -> Unit)? = null
 
     private var firePointerId = MotionEvent.INVALID_POINTER_ID
@@ -78,6 +78,15 @@ class FlightView @JvmOverloads constructor(
     private var fireDragDx = 0f
     private var fireDragDy = 0f
     private var fireAimSensitivity = 1.6f
+
+    // Interactive Horizon Yoke (touch/drag center circle to steer LX/LY with spring-to-center!)
+    private var pfdPointerId = MotionEvent.INVALID_POINTER_ID
+    private var pfdStickX = 0f
+    private var pfdStickY = 0f
+
+    // Dual-side empty-canvas Aim & Counter-Balance (WT MODE: Left +dx/+dy, Right -dx/-dy!)
+    private val aimPointers = LinkedHashMap<Int, Pair<Float, Float>>()
+    private val aimRightSide = HashMap<Int, Boolean>()
 
     var hapticsEnabled: Boolean = true
     var controlScale: Float = 1.0f
@@ -129,7 +138,12 @@ class FlightView @JvmOverloads constructor(
     private var needsAutoCalibrate = true
     private var settleSamples = 0
 
-    // Smoothed final outputs (-1..+1) using adaptive One Euro Filter (zero jitter when still, zero lag when flicking!)
+    // Built-in AI Instructor stabilizer (War Thunder-style wing auto-leveler & spike/spin limiter)
+    var instructorEnabled: Boolean = true
+    private var prevInstPitch = 0f
+    private var prevInstRoll = 0f
+
+    // Adaptive 1€ Filter smoothing + zero-drift deadzone
     private val pitchFilter = OneEuroFilter(minCutoff = 1.4f, beta = 3.2f)
     private val rollFilter = OneEuroFilter(minCutoff = 1.4f, beta = 3.2f)
     private var outPitch = 0f
@@ -154,6 +168,9 @@ class FlightView @JvmOverloads constructor(
     private val calibrateRect = RectF()
     private val debugRect = RectF()
     private val wtModeRect = RectF()
+    private val trackRect = RectF()
+    private var trackPointerId = MotionEvent.INVALID_POINTER_ID
+    private var trackActive = false
     private var pfdCx = 0f
     private var pfdCy = 0f
     private var pfdR = 0f
@@ -276,6 +293,13 @@ class FlightView @JvmOverloads constructor(
         throttlePointerId = MotionEvent.INVALID_POINTER_ID
         airbrakePointerId = MotionEvent.INVALID_POINTER_ID
         firePointerId = MotionEvent.INVALID_POINTER_ID
+        pfdPointerId = MotionEvent.INVALID_POINTER_ID
+        pfdStickX = 0f
+        pfdStickY = 0f
+        trackPointerId = MotionEvent.INVALID_POINTER_ID
+        trackActive = false
+        aimPointers.clear()
+        aimRightSide.clear()
         fireDragDx = 0f
         fireDragDy = 0f
         airbrakeActive = false
@@ -310,10 +334,10 @@ class FlightView @JvmOverloads constructor(
         throttleTrack.set(padX, maxThrottleRect.bottom + gap, padX + thrW, airbrakeRect.top - gap)
 
         pfdCx = w * 0.42f
-        pfdCy = h * 0.48f
+        pfdCy = h * 0.46f
         pfdR = (min(w * 0.155f, h * 0.252f) * sc).coerceAtMost(min(w * 0.175f, h * 0.270f))
 
-        val pillW = w * 0.115f
+        val pillW = w * 0.118f
         val pillH = h * 0.102f
         val pillY = h - padX * 0.65f - pillH
         val pillGap = w * 0.012f
@@ -322,6 +346,16 @@ class FlightView @JvmOverloads constructor(
         wtModeRect.set(px0, pillY, px0 + pillW, pillY + pillH)
         calibrateRect.set(px0 + pillW + pillGap, pillY, px0 + pillW * 2f + pillGap, pillY + pillH)
         debugRect.set(px0 + (pillW + pillGap) * 2f, pillY, px0 + totalPillsW, pillY + pillH)
+
+        // Left-thumb TRACK button (pure Xbox LT = Tracking Camera: Enemy!)
+        val trkW = (w * 0.098f).coerceIn(dp * 68f, dp * 96f)
+        val trkH = (h * 0.118f).coerceIn(dp * 40f, dp * 54f)
+        trackRect.set(
+            pfdCx - pfdR * 1.16f - dp * 14f - trkW,
+            pfdCy - trkH * 0.5f,
+            pfdCx - pfdR * 1.16f - dp * 14f,
+            pfdCy + trkH * 0.5f
+        )
 
         val uW = w * 0.080f
         val uH = h * 0.092f
@@ -358,9 +392,26 @@ class FlightView @JvmOverloads constructor(
         drawSensorBadges(canvas)
         drawCompactTelemetry(canvas)
 
+        // Live laptop-style mouse trackpad touch glow rings
+        if (wtMode && aimPointers.isNotEmpty()) {
+            for ((_, pt) in aimPointers) {
+                fillPaint.color = Color.argb(36, 146, 224, 0)
+                canvas.drawCircle(pt.first, pt.second, 22f * dp, fillPaint)
+                strokePaint.strokeWidth = 1.4f * dp
+                strokePaint.color = Color.argb(180, 146, 224, 0)
+                canvas.drawCircle(pt.first, pt.second, 22f * dp, strokePaint)
+            }
+        }
+
+        if (wtMode) {
+            val trkCol = Color.parseColor("#FACC15")
+            Ui3D.drawXboxSquare3D(canvas, trackRect, trackRect.height() * 0.28f, trkCol, trackActive, dp, fillPaint, strokePaint)
+            drawIconAndText(canvas, trackRect, "target", "TRACK", if (trackActive) Color.BLACK else trkCol)
+        }
+
         val wtCol = if (wtMode) Color.parseColor("#92E000") else Color.parseColor("#94A3B8")
         Ui3D.drawXboxSquare3D(canvas, wtModeRect, wtModeRect.height() * 0.28f, wtCol, wtMode, dp, fillPaint, strokePaint)
-        drawIconAndText(canvas, wtModeRect, "plane", if (wtMode) "WT MODE" else "VIPER", if (wtMode) Color.BLACK else wtCol)
+        drawIconAndText(canvas, wtModeRect, "plane", if (wtMode) "WT XBOX" else "VIPER", if (wtMode) Color.BLACK else wtCol)
 
         Ui3D.drawXboxSquare3D(canvas, calibrateRect, calibrateRect.height() * 0.28f, Color.WHITE, false, dp, fillPaint, strokePaint)
         drawIconAndText(canvas, calibrateRect, "reset", "CALIBRATE", Color.WHITE)
@@ -578,17 +629,28 @@ class FlightView @JvmOverloads constructor(
         canvas.drawCircle(pfdCx, pfdCy, 3.2f * dp, fillPaint)
 
         strokePaint.strokeWidth = 1.5f * dp
-        strokePaint.color = Color.parseColor("#32323A")
+        strokePaint.color = if (pfdPointerId != MotionEvent.INVALID_POINTER_ID) Color.parseColor("#92E000") else Color.parseColor("#32323A")
         canvas.drawCircle(pfdCx, pfdCy, pfdR, strokePaint)
+
+        // Live touch-yoke dot when steering directly on the Artificial Horizon circle
+        if (pfdPointerId != MotionEvent.INVALID_POINTER_ID) {
+            val kx = pfdCx + pfdStickX * pfdR * 0.65f
+            val ky = pfdCy + pfdStickY * pfdR * 0.65f
+            fillPaint.color = Color.argb(65, 146, 224, 0)
+            canvas.drawCircle(kx, ky, 16f * dp, fillPaint)
+            fillPaint.color = Color.parseColor("#92E000")
+            canvas.drawCircle(kx, ky, 5.5f * dp, fillPaint)
+        }
     }
 
     private fun drawSensorBadges(canvas: Canvas) {
-        val baseX = pfdCx - pfdR * 0.85f
+        val baseX = pfdCx - pfdR * 0.96f
         val y = pfdCy - pfdR * 1.22f
-        val spacing = pfdR * 0.85f
+        val spacing = pfdR * 0.64f
         drawSensorDot(canvas, baseX, y, "GRAV", usingGameRot || accelAlive)
         drawSensorDot(canvas, baseX + spacing, y, "ACC", accelAlive)
         drawSensorDot(canvas, baseX + spacing * 2f, y, "CAL", isCalibrated)
+        drawSensorDot(canvas, baseX + spacing * 3f, y, "INST", instructorEnabled)
     }
 
     private fun drawSensorDot(canvas: Canvas, x: Float, y: Float, label: String, active: Boolean) {
@@ -608,13 +670,9 @@ class FlightView @JvmOverloads constructor(
                 val y = event.getY(idx)
                 when {
                     maxThrottleRect.contains(x, y) -> {
-                        val delta = 1.0f - throttle
                         throttle = 1.0f
+                        lastThrottleSent = 1.0f
                         lastThrottleDetent = 10
-                        if (wtMode && delta > 0.01f) {
-                            lastThrottleSent = 1.0f
-                            onThrottleScroll?.invoke(delta * 18f)
-                        }
                         Haptics.heavy(context, hapticsEnabled)
                     }
                     throttleTrack.contains(x, y) -> {
@@ -632,6 +690,14 @@ class FlightView @JvmOverloads constructor(
                         lastThrottleSent = throttle
                         onWtModeChanged?.invoke(wtMode)
                         Haptics.doublePulse(context, hapticsEnabled)
+                        emitState()
+                        invalidate()
+                        return true
+                    }
+                    wtMode && trackRect.contains(x, y) -> {
+                        trackPointerId = pid
+                        trackActive = true
+                        Haptics.heavy(context, hapticsEnabled)
                         emitState()
                         invalidate()
                         return true
@@ -660,18 +726,45 @@ class FlightView @JvmOverloads constructor(
                             } else {
                                 Haptics.click(context, hapticsEnabled)
                             }
+                        } else if (pfdPointerId == MotionEvent.INVALID_POINTER_ID && hypot(x - pfdCx, y - pfdCy) <= pfdR * 1.05f) {
+                            // Touch directly inside the Artificial Horizon circle = draggable spring-to-center flight yoke!
+                            pfdPointerId = pid
+                            pfdStickX = ((x - pfdCx) / (pfdR * 0.72f)).coerceIn(-1f, 1f)
+                            pfdStickY = ((y - pfdCy) / (pfdR * 0.72f)).coerceIn(-1f, 1f)
+                            Haptics.click(context, hapticsEnabled)
+                        } else if (wtMode) {
+                            // Empty canvas on Left (+AIM) or Right (−COUNTER BALANCE) steers/aims smoothly!
+                            aimPointers[pid] = x to y
+                            aimRightSide[pid] = x >= width * 0.5f
                         }
                     }
                 }
             }
 
             MotionEvent.ACTION_MOVE -> {
+                var aimSumDx = 0f
+                var aimSumDy = 0f
+                var aimMoved = false
                 for (i in 0 until event.pointerCount) {
                     val pid = event.getPointerId(i)
                     if (pid == throttlePointerId) {
                         updateThrottle(event.getY(i))
+                    } else if (pid == pfdPointerId) {
+                        val nx = event.getX(i)
+                        val ny = event.getY(i)
+                        pfdStickX = ((nx - pfdCx) / (pfdR * 0.72f)).coerceIn(-1f, 1f)
+                        pfdStickY = ((ny - pfdCy) / (pfdR * 0.72f)).coerceIn(-1f, 1f)
+                    } else if (pid in aimPointers) {
+                        val old = aimPointers[pid] ?: continue
+                        val nx = event.getX(i)
+                        val ny = event.getY(i)
+                        val dx = nx - old.first
+                        val dy = ny - old.second
+                        aimPointers[pid] = nx to ny
+                        aimSumDx += dx
+                        aimSumDy += dy
+                        aimMoved = true
                     } else if (pid == firePointerId) {
-                        // BGMI-style hold-and-drag FIRE to aim/steer smoothly!
                         val nx = event.getX(i)
                         val ny = event.getY(i)
                         val dx = nx - fireLastX
@@ -680,10 +773,14 @@ class FlightView @JvmOverloads constructor(
                         fireLastY = ny
                         fireDragDx += dx
                         fireDragDy += dy
-                        if (hypot(dx, dy) > 0.25f) {
+                        // Pure XInput in WT XBOX (no SendInput mouse clash); Viper/SIM mirrors mouse drag!
+                        if (!wtMode && hypot(dx, dy) > 0.25f) {
                             onAimDrag?.invoke(dx * fireAimSensitivity, dy * fireAimSensitivity)
                         }
                     }
+                }
+                if (!wtMode && aimMoved && hypot(aimSumDx, aimSumDy) > 0.2f) {
+                    onAimDrag?.invoke(aimSumDx * fireAimSensitivity, aimSumDy * fireAimSensitivity)
                 }
             }
 
@@ -695,6 +792,15 @@ class FlightView @JvmOverloads constructor(
                         airbrakePointerId = MotionEvent.INVALID_POINTER_ID
                         airbrakeActive = false
                     }
+                    trackPointerId -> {
+                        trackPointerId = MotionEvent.INVALID_POINTER_ID
+                        trackActive = false
+                    }
+                    pfdPointerId -> {
+                        pfdPointerId = MotionEvent.INVALID_POINTER_ID
+                        pfdStickX = 0f
+                        pfdStickY = 0f
+                    }
                     firePointerId -> {
                         firePointerId = MotionEvent.INVALID_POINTER_ID
                         fireDragDx = 0f
@@ -702,7 +808,11 @@ class FlightView @JvmOverloads constructor(
                         pointerButtons.remove(pid)
                         Haptics.stopLoop(context)
                     }
-                    else -> pointerButtons.remove(pid)
+                    else -> {
+                        pointerButtons.remove(pid)
+                        aimPointers.remove(pid)
+                        aimRightSide.remove(pid)
+                    }
                 }
             }
 
@@ -717,11 +827,8 @@ class FlightView @JvmOverloads constructor(
         val raw = ((throttleTrack.bottom - y) / throttleTrack.height().coerceAtLeast(1f)).coerceIn(0f, 1f)
         throttle = if (raw < 0.04f) 0f else if (raw > 0.96f) 1f else raw
         if (wtMode) {
-            val delta = throttle - lastThrottleSent
-            if (abs(delta) >= 0.015f) {
-                lastThrottleSent = throttle
-                onThrottleScroll?.invoke(delta * 18f)
-            }
+            // Pure Xbox mode: never emit SendInput scroll events
+            lastThrottleSent = throttle
         }
         val detent = (throttle * 10f).toInt()
         if (detent != lastThrottleDetent) {
@@ -845,8 +952,21 @@ class FlightView @JvmOverloads constructor(
         rollFilter.beta = betaVal
 
         val nowNs = System.nanoTime()
-        outPitch = adaptiveSmoothWithSnap(pitchFilter, outPitch, targetP, nowNs)
-        outRoll = adaptiveSmoothWithSnap(rollFilter, outRoll, targetR, nowNs)
+        var nextPitch = adaptiveSmoothWithSnap(pitchFilter, outPitch, targetP, nowNs)
+        var nextRoll = adaptiveSmoothWithSnap(rollFilter, outRoll, targetR, nowNs)
+
+        // Built-in AI Instructor stabilizer (inspired by War Thunder's Virtual Instructor):
+        // - Soft wing auto-level inside gentle cruise band (prevents drift/roll wobble)
+        // - Slew-rate limiter prevents violent hand-twitch snaps or accidental flat spins
+        // - Slight expo curve near center gives sniper-smooth micro-aim accuracy
+        if (instructorEnabled) {
+            nextPitch = applyInstructor(nextPitch, prevInstPitch)
+            nextRoll = applyInstructor(nextRoll, prevInstRoll)
+        }
+        prevInstPitch = nextPitch
+        prevInstRoll = nextRoll
+        outPitch = nextPitch
+        outRoll = nextRoll
 
         telemetry = Telemetry(
             rawPitchDeg = rawP,
@@ -867,6 +987,22 @@ class FlightView @JvmOverloads constructor(
             onTelemetryUpdated?.invoke(telemetry)
             invalidate()
         }
+    }
+
+    /** Virtual Instructor stabilizer: expo micro-aim curve + slew-rate clamp + gentle auto-level. */
+    private fun applyInstructor(raw: Float, prev: Float): Float {
+        // Gentle cruise auto-level snap near neutral
+        val a = abs(raw)
+        if (a < 0.06f) {
+            val leveled = prev * 0.60f
+            return if (abs(leveled) < 0.015f) 0f else leveled
+        }
+        // Soft expo curve (calm near center, crisp full authority at edges)
+        val sign = if (raw >= 0f) 1f else -1f
+        val shaped = sign * (0.42f * a + 0.58f * a * a)
+        // Slew-rate limiter (blocks twitch spikes while keeping dogfight turns snappy)
+        val maxStep = 0.22f
+        return (prev + (shaped - prev).coerceIn(-maxStep, maxStep)).coerceIn(-1f, 1f)
     }
 
     /** Deadzone -> linear map of ±rangeDeg to -1.0..+1.0 (clamped). */
@@ -907,9 +1043,11 @@ class FlightView @JvmOverloads constructor(
         var wtFirePressed = false
         for (id in pointerButtons.values) {
             if (wtMode) {
-                // Exact War Thunder Xbox One Controller mapping:
-                // RT = Guns (NOT Throttle!), RB = Bomb, LB = Rocket, D-Pad Up = Gear,
-                // Y = View, B = Map, X = Zoom, R3 = Reload, Menu = Pause
+                // 100% PURE Xbox One / XInput pipeline (ZERO SendInput keys/mouse fighting War Thunder!):
+                // LS X = Roll (tilt), LS Y = Throttle (0%=-1, 50%=0, 100%=+1; BRAKE=-1)
+                // RS   = Pitch/Aim (Horizon circle drag OR FIRE drag)
+                // RT   = Guns (FIRE), LT = Track Enemy (TRACK)
+                // RB   = Bomb, LB = Rocket, D-Pad Up = Gear, Y = View, X = Zoom, B = Map, R3 = Reload, Menu = Pause
                 when (id) {
                     "FIRE" -> wtFirePressed = true
                     "MSL" -> mask = mask or Protocol.BTN_RIGHT_SHOULDER
@@ -930,27 +1068,49 @@ class FlightView @JvmOverloads constructor(
                 }
             }
         }
-        if (wtMode && airbrakeActive) desiredKeys.add("s")
-        for (k in desiredKeys - activeFlightKeys) onKeyEvent?.invoke(k, true)
-        for (k in activeFlightKeys - desiredKeys) onKeyEvent?.invoke(k, false)
-        activeFlightKeys.clear()
-        activeFlightKeys.addAll(desiredKeys)
-        // Standard virtual joystick mapping: roll -> aileron (LX), pitch -> elevator (LY, +1 = nose UP)
-        state.lx = outRoll.coerceIn(-1f, 1f)
-        state.ly = outPitch.coerceIn(-1f, 1f)
-        // Mirror FIRE hold-drag displacement onto right stick (camera/aim) for Xbox-native games too
-        if (firePointerId != MotionEvent.INVALID_POINTER_ID) {
-            state.rx = (fireDragDx / (pfdR * 0.75f)).coerceIn(-1f, 1f)
-            state.ry = (-fireDragDy / (pfdR * 0.75f)).coerceIn(-1f, 1f)
-        } else {
-            state.rx = 0f
-            state.ry = 0f
+        // Only send keyboard events in Viper/SIM mode — WT XBOX stays 100% pure XInput!
+        if (!wtMode) {
+            for (k in desiredKeys - activeFlightKeys) onKeyEvent?.invoke(k, true)
+            for (k in activeFlightKeys - desiredKeys) onKeyEvent?.invoke(k, false)
+            activeFlightKeys.clear()
+            activeFlightKeys.addAll(desiredKeys)
+        } else if (activeFlightKeys.isNotEmpty()) {
+            for (k in activeFlightKeys) onKeyEvent?.invoke(k, false)
+            activeFlightKeys.clear()
         }
+
         if (wtMode) {
-            // In War Thunder: RT ONLY fires guns when pressing FIRE — Throttle uses Mouse Wheel!
-            state.lt = 0f
+            // Pure Xbox One War Thunder mapping (matches user's exact Xbox diagram!)
+            state.lx = outRoll.coerceIn(-1f, 1f)
+            state.ly = if (airbrakeActive) -1f else ((throttle * 2f) - 1f).coerceIn(-1f, 1f)
+            if (pfdPointerId != MotionEvent.INVALID_POINTER_ID) {
+                state.rx = pfdStickX.coerceIn(-1f, 1f)
+                state.ry = (-pfdStickY).coerceIn(-1f, 1f)
+            } else if (firePointerId != MotionEvent.INVALID_POINTER_ID) {
+                state.rx = (fireDragDx / (pfdR * 0.75f)).coerceIn(-1f, 1f)
+                state.ry = (-fireDragDy / (pfdR * 0.75f)).coerceIn(-1f, 1f)
+            } else {
+                state.rx = 0f
+                state.ry = (-outPitch).coerceIn(-1f, 1f)
+            }
+            state.lt = if (trackActive) 1f else 0f
             state.rt = if (wtFirePressed) 1f else 0f
         } else {
+            // Classic Viper 11 / Flight Sim mapping
+            if (pfdPointerId != MotionEvent.INVALID_POINTER_ID) {
+                state.lx = pfdStickX.coerceIn(-1f, 1f)
+                state.ly = (-pfdStickY).coerceIn(-1f, 1f)
+            } else {
+                state.lx = outRoll.coerceIn(-1f, 1f)
+                state.ly = outPitch.coerceIn(-1f, 1f)
+            }
+            if (firePointerId != MotionEvent.INVALID_POINTER_ID) {
+                state.rx = (fireDragDx / (pfdR * 0.75f)).coerceIn(-1f, 1f)
+                state.ry = (-fireDragDy / (pfdR * 0.75f)).coerceIn(-1f, 1f)
+            } else {
+                state.rx = 0f
+                state.ry = 0f
+            }
             state.lt = if (airbrakeActive) 1f else 0f
             state.rt = throttle
         }

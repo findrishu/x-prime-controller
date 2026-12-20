@@ -137,9 +137,14 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 val rot = (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
                 val pitchRate = if (rot == Surface.ROTATION_270) -wy else wy
 
-                val dz = 0.018f
-                val yClean = if (abs(yawRate) < dz) 0f else (yawRate - kotlin.math.sign(yawRate) * dz)
-                val pClean = if (abs(pitchRate) < dz) 0f else (pitchRate - kotlin.math.sign(pitchRate) * dz)
+                // Built-in AI Instructor stabilizer for Gyro aim:
+                // 1) Micro-shake deadzone, 2) Spike clamp (prevents sudden jerks), 3) Adaptive 1€ smoothing
+                val dz = 0.024f
+                val maxRate = 3.2f
+                val yClamped = yawRate.coerceIn(-maxRate, maxRate)
+                val pClamped = pitchRate.coerceIn(-maxRate, maxRate)
+                val yClean = if (abs(yClamped) < dz) 0f else (yClamped - kotlin.math.sign(yClamped) * dz)
+                val pClean = if (abs(pClamped) < dz) 0f else (pClamped - kotlin.math.sign(pClamped) * dz)
 
                 val smoothYaw = gyroYawFilter.filter(yClean, event.timestamp)
                 val smoothPitch = gyroPitchFilter.filter(pClean, event.timestamp)
@@ -199,6 +204,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
     private val activeKeyCounts = HashMap<String, Int>()
 
     private val trackpadPointers = LinkedHashMap<Int, Pair<Float, Float>>()
+    private val trackpadRightSide = HashMap<Int, Boolean>() // true = started on right half (counter-balance polarity in WT AIR)
     private var trackpadDownTime = 0L
     private var trackpadMovedDist = 0f
     private var maxTrackpadFingers = 0
@@ -883,14 +889,14 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 )
             )
 
-            // Top-center Profile & Gyro pills inside trackpad
+            // Clean Mouse Aim top bar: [ WT AIR ▾ ] [ GYRO ON / OFF ] + wide-gap bottom-thumb [ ◀ LEFT ]   [ RIGHT ▶ ]!
             val pMeta = KbmProfiles.getProfileMeta(activeProfileId)
             val pGap = dp * 6f
-            val avail = (trackpadRect.width() - dp * 14f).coerceAtLeast(dp * 120f)
-            val pW = (avail * 0.52f).coerceIn(dp * 80f, dp * 134f)
+            val avail = (trackpadRect.width() - dp * 14f).coerceAtLeast(dp * 140f)
+            val pW = (avail * 0.48f).coerceIn(dp * 80f, dp * 134f)
             val gW = (avail * 0.44f).coerceIn(dp * 68f, dp * 108f)
             val startX = trackpadRect.centerX() - (pW + pGap + gW) * 0.5f
-            val pH = dp * 24f
+            val pH = dp * 26f
             val pTop = trackpadRect.top + dp * 8f
             controls.add(
                 PadControl(
@@ -909,6 +915,26 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     isDome = false,
                     accent = if (gyroCameraEnabled) Color.parseColor("#92E000") else Color.parseColor("#94A3B8"),
                     rect = RectF(startX + pW + pGap, pTop, startX + pW + pGap + gW, pTop + pH)
+                )
+            )
+            // Wide-gap side-by-side ◀ LEFT   ...   RIGHT ▶ steering/level buttons inside aim pad
+            val lrW = (trackpadRect.width() * 0.27f).coerceIn(dp * 76f, dp * 116f)
+            val lrH = dp * 38f
+            val lrGap = (trackpadRect.width() * 0.26f).coerceIn(dp * 68f, dp * 124f)
+            val lrBot = trackpadRect.bottom - dp * 28f
+            val lrTop = lrBot - lrH
+            controls.add(
+                PadControl(
+                    id = "wt_level_l", label = "◀ LEFT", sub = "", keys = listOf("a"),
+                    kind = "level_plane", isDome = false, accent = Color.parseColor("#92E000"),
+                    rect = RectF(trackpadRect.centerX() - lrGap * 0.5f - lrW, lrTop, trackpadRect.centerX() - lrGap * 0.5f, lrBot)
+                )
+            )
+            controls.add(
+                PadControl(
+                    id = "wt_level_r", label = "RIGHT ▶", sub = "", keys = listOf("d"),
+                    kind = "level_plane", isDome = false, accent = Color.parseColor("#92E000"),
+                    rect = RectF(trackpadRect.centerX() + lrGap * 0.5f, lrTop, trackpadRect.centerX() + lrGap * 0.5f + lrW, lrBot)
                 )
             )
         } else {
@@ -961,8 +987,8 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 canvas.drawRoundRect(trackpadRect, rad, rad, strokePaint)
             }
 
-            // Finger glow indicator
-            for (pt in trackpadPointers.values) {
+            // Finger glow indicator (clean uniform green in WT AIR full-screen mouse trackpad)
+            for ((_, pt) in trackpadPointers) {
                 fillPaint.color = if (isFullAim) Color.argb(34, 146, 224, 0) else Color.argb(38, 255, 255, 255)
                 canvas.drawCircle(pt.first, pt.second, 22f * dp, fillPaint)
                 strokePaint.strokeWidth = 1.2f * dp
@@ -973,8 +999,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
             subPaint.textSize = 9f * dp
             subPaint.color = if (isFullAim && gyroCameraEnabled) Color.parseColor("#76B900") else Color.parseColor("#52525B")
             val padHint = when {
-                isFullAim && gyroCameraEnabled -> "FULL-SCREEN AIM + GYRO  •  2-FINGER SCROLL = THROTTLE"
-                isFullAim -> "FULL-SCREEN TOUCH AIM  •  2-FINGER SCROLL = THROTTLE"
+                isFullAim -> "CURSOR AIM + INSTRUCTOR  •  HOLD ◀/▶ TO STEER  •  2F = THR"
                 else -> "LOOK / MOUSE"
             }
             canvas.drawText(padHint, trackpadRect.centerX(), trackpadRect.bottom - 10f * dp, subPaint)
@@ -1189,6 +1214,25 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         Haptics.doublePulse(context, hapticsEnabled)
     }
 
+    private fun levelPlaneCenter(releaseRoll: Boolean = true) {
+        // Zero gyro filters, clear sub-pixel residuals, and optionally release roll/pitch/yaw keys
+        gyroYawFilter.reset()
+        gyroPitchFilter.reset()
+        gyroRemX = 0f
+        gyroRemY = 0f
+        lastGyroNs = 0L
+        if (releaseRoll) {
+            for (k in listOf("a", "d", "q", "e", "pgup", "pgdn")) {
+                if (k in activeKeyCounts) {
+                    activeKeyCounts.remove(k)
+                    actionListener?.onKey(k, false)
+                }
+            }
+        }
+        Haptics.doublePulse(context, hapticsEnabled)
+        invalidate()
+    }
+
     private fun emitControl(c: PadControl, down: Boolean) {
         when (c.kind) {
             "key" -> for (k in c.keys) emitKeyCounted(k, down)
@@ -1199,6 +1243,11 @@ class TouchpadKeyboardView @JvmOverloads constructor(
             }
             "type" -> if (down) actionListener?.onRequestTypeText()
             "profile" -> if (down) onRequestProfileDialog?.invoke()
+            "level_plane" -> {
+                // Hold to bank/steer left (A) or right (D) while Gyro stays ON; quick tap levels straight!
+                for (k in c.keys) emitKeyCounted(k, down)
+                if (down) levelPlaneCenter(releaseRoll = false)
+            }
             "gyro_toggle" -> if (down) {
                 gyroCameraEnabled = !gyroCameraEnabled
                 if (gyroCameraEnabled && visibility == VISIBLE) startSensors() else stopSensors()
@@ -1299,6 +1348,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                         maxTrackpadFingers = maxOf(maxTrackpadFingers, trackpadPointers.size + 1)
                     }
                     trackpadPointers[pid] = x to y
+                    trackpadRightSide[pid] = x >= width * 0.5f
                 }
             }
 
@@ -1332,7 +1382,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                     }
                 }
 
-                // Trackpad mouse look / scroll
+                // Trackpad mouse look (normal laptop-style anywhere!) / 2-finger scroll = throttle
                 if (trackpadPointers.size == 1) {
                     val entry = trackpadPointers.entries.first()
                     val pid = entry.key
@@ -1396,6 +1446,7 @@ class TouchpadKeyboardView @JvmOverloads constructor(
                 if (released != null) {
                     emitControl(released, false)
                 } else if (trackpadPointers.remove(pid) != null) {
+                    trackpadRightSide.remove(pid)
                     if (trackpadPointers.isEmpty()) {
                         val dt = System.currentTimeMillis() - trackpadDownTime
                         if (dt < 220L && trackpadMovedDist < 22f) {
@@ -1422,11 +1473,12 @@ class TouchpadKeyboardView @JvmOverloads constructor(
         boostLocked = false
         lastBoostTapMs = 0L
         trackpadPointers.clear()
+        trackpadRightSide.clear()
         fireDragPointerId = MotionEvent.INVALID_POINTER_ID
         fireOffsetX = 0f
         fireOffsetY = 0f
         for (c in pointerControls.values) {
-            if (c.kind == "profile" || c.kind == "gyro_toggle" || c.kind == "type" || c.kind == "boost_lock") continue
+            if (c.kind == "profile" || c.kind == "gyro_toggle" || c.kind == "level_plane" || c.kind == "type" || c.kind == "boost_lock") continue
             emitControl(c, false)
         }
         pointerControls.clear()
